@@ -3190,6 +3190,37 @@ func test_mary_items_on_board() -> void:
 	screen.queue_free()
 	await get_tree().process_frame
 
+	# A card or rank picker closes once a choice is made. It used to stay open
+	# and live (its buttons captured a null layer), so a second click replayed
+	# the item and removed another one from the inventory.
+	RunState.start_game("klondike", 5)
+	RunState.inventory = [GameData.item_by_id("nomenclator"), GameData.item_by_id("cloak")]
+	screen = (load("res://scenes/screens/game_screen.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	await get_tree().process_frame
+	var before_layers := []
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer:
+			before_layers.append(c)
+	screen._on_item_pressed(0)
+	var picker_layer: CanvasLayer = null
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer and not before_layers.has(c):
+			picker_layer = c
+	check(picker_layer != null, "the disc opens its rank picker")
+	var q_button: Button = null
+	for btn in picker_layer.find_children("*", "Button", true, false):
+		if (btn as Button).text == "Q":
+			q_button = btn
+	q_button.pressed.emit()
+	await get_tree().process_frame
+	check(not is_instance_valid(picker_layer), "choosing a rank closes the picker")
+	check_eq(RunState.inventory.size(), 1, "and spends only the disc")
+	check_eq(String(RunState.inventory[0]["id"]), "cloak", "the other item is untouched")
+	remove_child(screen)
+	screen.queue_free()
+	await get_tree().process_frame
+
 	# Ledger: the strip lists the stock in draw order.
 	RunState.start_game("klondike", 5)
 	RunState.gs["ledger"] = true

@@ -815,7 +815,13 @@ func _open_picker(picker: Dictionary) -> void:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 
-	var layer: CanvasLayer
+	# The modal is created after its buttons, and a GDScript lambda captures a
+	# local's VALUE when it is made — a plain `var layer` would be null inside
+	# every button forever, so choosing left the picker open on screen, still
+	# live, and a second click replayed the item and removed another one from
+	# the inventory. A Dictionary is shared by reference, so the buttons see the
+	# layer once it exists.
+	var open := {}
 	var ranks_only := bool(picker.get("ranks", false))
 	for card in picker["cards"]:
 		var button := Button.new()
@@ -826,12 +832,12 @@ func _open_picker(picker: Dictionary) -> void:
 		button.custom_minimum_size = Vector2(56, 44)
 		button.pressed.connect(func():
 			var result := ItemEffects.resolve_picker(picker, card)
-			if is_instance_valid(layer):
-				layer.queue_free()
+			if is_instance_valid(open.get("layer")):
+				open["layer"].queue_free()
 			_apply_result(result, int(picker["inv_index"])))
 		grid.add_child(button)
 
-	layer = Modal.custom(self, String(picker["title"]), grid, [{"text": "Cancel"}])
+	open["layer"] = Modal.custom(self, String(picker["title"]), grid, [{"text": "Cancel"}])
 
 
 func _is_hinted(meta: Dictionary) -> bool:
