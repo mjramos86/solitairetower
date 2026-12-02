@@ -3221,6 +3221,20 @@ func test_mary_items_on_board() -> void:
 	screen.queue_free()
 	await get_tree().process_frame
 
+	# Item icons are emoji: every game font names the system emoji font as a
+	# fallback, so they render instead of showing as hex-code boxes.
+	for key in ["pixel", "body", "display", "dos"]:
+		var font_file: FontFile = UITheme.font(key)
+		var has_emoji := false
+		for fb in font_file.fallbacks:
+			if fb is SystemFont and Array((fb as SystemFont).font_names).has("Segoe UI Emoji"):
+				has_emoji = true
+		check(has_emoji, "the %s font falls back to the system emoji font" % key)
+	var fallback_count := UITheme.font("pixel").fallbacks.size()
+	UITheme.font("pixel")
+	check_eq(UITheme.font("pixel").fallbacks.size(), fallback_count,
+		"asking again adds no second fallback")
+
 	# Ledger: the strip lists the stock in draw order.
 	RunState.start_game("klondike", 5)
 	RunState.gs["ledger"] = true
