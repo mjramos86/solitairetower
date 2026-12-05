@@ -479,7 +479,8 @@ func _refresh_inventory() -> void:
 		if i < RunState.inventory.size():
 			var item: Dictionary = RunState.inventory[i]
 			var armed := not _item_mode.is_empty() and int(_item_mode.get("inv_index", -1)) == i
-			var button := _make_inv_slot(String(item["icon"]), armed)
+			var button := _make_inv_slot(String(item["icon"]), armed, false,
+				AssetPaths.item_icon(String(item.get("id", ""))))
 			# The rich hover card (below) is the only tooltip — no native OS tooltip,
 			# which would otherwise show a second, duplicate popup over it.
 			button.pressed.connect(_on_item_pressed.bind(i))
@@ -493,83 +494,15 @@ func _refresh_inventory() -> void:
 		_inventory_bar.add_child(_build_toolbox_slot())
 
 
-## The hover card shown over an inventory item, styled like the shop's item
-## window: icon, gold name, tier badge, description, how-to-use, and a line
-## saying whether the item does anything in the current variant. Built on the
-## overlay layer and tagged so it never counts as a blocking modal.
+## The hover card shown over an inventory item: ItemCard, in the Compendium's
+## style. Built on the overlay layer and tagged so it never counts as a
+## blocking modal.
 func _show_item_tooltip(item: Dictionary, anchor: Control) -> void:
 	if not is_inside_tree():
 		return
 	_hide_item_tooltip()
-
-	var panel := PanelContainer.new()
-	panel.add_to_group("item_tooltip")
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.custom_minimum_size = Vector2(280, 0)
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.078, 0.055, 0.157, 0.96)  # STAT_BG, near-opaque so text reads
-	style.set_border_width_all(1)
-	style.border_color = Color(0.831, 0.659, 0.294, 0.45)
-	style.set_corner_radius_all(6)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 8
-	for side in ["left", "right"]:
-		style.set("content_margin_" + side, 14)
-	for side in ["top", "bottom"]:
-		style.set("content_margin_" + side, 12)
-	panel.add_theme_stylebox_override("panel", style)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	panel.add_child(col)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	col.add_child(head)
-	var icon := Label.new()
-	icon.text = String(item["icon"])
-	icon.add_theme_font_size_override("font_size", 30)
-	head.add_child(icon)
-	var name_lbl := Label.new()
-	name_lbl.text = Locale.t(String(item["name"]))
-	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.add_theme_font_override("font", UITheme.font_at("display", 600))
-	name_lbl.add_theme_font_size_override("font_size", 18)
-	name_lbl.add_theme_color_override("font_color", UITheme.GOLD)
-	head.add_child(name_lbl)
-
-	var desc := Label.new()
-	desc.text = Locale.t(String(item["desc"]))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_override("font", UITheme.font("body"))  # tooltip prose → Inter
-	desc.add_theme_font_size_override("font_size", 15)
-	desc.add_theme_color_override("font_color", UITheme.TEXT)
-	col.add_child(desc)
-
-	var use := Label.new()
-	use.text = "📋 %s" % Locale.t(String(item["use"]))
-	use.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	use.add_theme_font_override("font", UITheme.font("body"))  # tooltip prose → Inter
-	use.add_theme_font_size_override("font_size", 14)
-	use.add_theme_color_override("font_color", Color("b9afca"))  # DESC_DIM
-	col.add_child(use)
-
-	# The usability verdict for the variant currently being played.
-	var usable := ItemEffects.usable_in(String(item["effect"]), RunState.gtype)
-	var variant: String = Locale.t(GameData.NAMES.get(RunState.gtype, RunState.gtype))
-	var verdict := Label.new()
-	verdict.text = (Locale.t("✓ Usable in %s") % variant) if usable \
-		else (Locale.t("✗ No effect in %s") % variant)
-	verdict.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	verdict.add_theme_font_override("font", UITheme.font("body"))
-	verdict.add_theme_font_size_override("font_size", 15)
-	verdict.add_theme_color_override("font_color",
-		Color("4dff91") if usable else Color("ff6b6b"))
-	col.add_child(verdict)
-
+	# The same card the patron's stall shows on its offers (ItemCard).
+	var panel := ItemCard.build(item)
 	_overlays.add_child(panel)
 	_position_tooltip(panel, anchor)
 
@@ -599,9 +532,17 @@ func _hide_item_tooltip() -> void:
 
 ## A compact 34×28 Win95 inventory slot. Empty slots are dim and inert; an armed
 ## item glows yellow, matching .inv-slot-btn / .empty-inv / .armed.
-func _make_inv_slot(glyph: String, armed: bool, empty := false) -> Button:
+func _make_inv_slot(glyph: String, armed: bool, empty := false, icon: Texture2D = null) -> Button:
 	var button := Button.new()
-	button.text = glyph
+	if icon != null:
+		# The item's pixel-art icon, kept crisp; its emoji only as a fallback.
+		button.icon = icon
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width", 24)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.set_meta("item_glyph", glyph)
+	else:
+		button.text = glyph
 	button.custom_minimum_size = Vector2(34, 28)
 	button.focus_mode = Control.FOCUS_NONE
 	var bg := UITheme.W95_BG

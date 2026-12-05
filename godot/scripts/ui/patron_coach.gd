@@ -56,6 +56,8 @@ var _mute_button: Button
 ## remember to look in is a shop players forget exists, and the whole point of
 ## moving it into the floor was that it should be where the decision is made.
 var _shop_panel: VBoxContainer
+## Holds the hover card of the offer under the pointer.
+var _card_layer: CanvasLayer
 var _shop_frame: PanelContainer
 ## A briefing stays up until it is dismissed; a reaction retires on its own.
 var _sticky := false
@@ -164,9 +166,10 @@ func _build() -> void:
 	_mute_button.toggled.connect(_on_mute_toggled)
 	buttons.add_child(_mute_button)
 
+	# The whole column wears the Compendium's look: dark panels, a dim-gold
+	# frame, Cinzel gold for names and prices.
 	_frame = PanelContainer.new()
-	_frame.add_theme_stylebox_override("panel",
-		UITheme.bevel_raised(UITheme.W95_BG, Vector2(4, 4)))
+	_frame.add_theme_stylebox_override("panel", _gold_frame(Vector4(2, 2, 2, 0), 3, true))
 	column.add_child(_frame)
 
 	_portrait = TextureRect.new()
@@ -178,35 +181,36 @@ func _build() -> void:
 
 
 
+	# The name plate: the Compendium's titlebar, dark brown under a gold rule.
 	var strip := PanelContainer.new()
 	var strip_box := StyleBoxFlat.new()
-	strip_box.bg_color = UITheme.W95_TITLEBAR1
+	strip_box.bg_color = UITheme.W95_TITLEBAR2
 	strip_box.border_width_left = 2
 	strip_box.border_width_right = 2
-	strip_box.border_width_bottom = 2
-	strip_box.border_color = UITheme.W95_DARKER
-	strip_box.content_margin_left = 6
-	strip_box.content_margin_right = 6
-	strip_box.content_margin_top = 3
-	strip_box.content_margin_bottom = 3
+	strip_box.border_width_top = 1
+	strip_box.border_width_bottom = 1
+	strip_box.border_color = UITheme.GOLD_DIM
+	strip_box.content_margin_left = 8
+	strip_box.content_margin_right = 8
+	strip_box.content_margin_top = 5
+	strip_box.content_margin_bottom = 5
 	strip.add_theme_stylebox_override("panel", strip_box)
 	column.add_child(strip)
 
 	_name_label = Label.new()
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_override("font", UITheme.font("pixel"))
-	_name_label.add_theme_font_size_override("font_size", 13)
+	_name_label.add_theme_font_override("font", UITheme.font_at("display", 700))
+	_name_label.add_theme_font_size_override("font_size", 15)
 	_name_label.add_theme_color_override("font_color", UITheme.GOLD)
 	strip.add_child(_name_label)
 
 	_shop_frame = PanelContainer.new()
-	_shop_frame.add_theme_stylebox_override("panel",
-		UITheme.bevel_raised(UITheme.W95_BG, Vector2(6, 6)))
+	_shop_frame.add_theme_stylebox_override("panel", _gold_frame(Vector4(2, 0, 2, 2), 10, false))
 	_shop_frame.custom_minimum_size.x = COLUMN_W
 	column.add_child(_shop_frame)
 
 	_shop_panel = VBoxContainer.new()
-	_shop_panel.add_theme_constant_override("separation", 4)
+	_shop_panel.add_theme_constant_override("separation", 6)
 	_shop_frame.add_child(_shop_panel)
 	_rebuild_shop()
 
@@ -218,17 +222,40 @@ func _build() -> void:
 func _rebuild_shop() -> void:
 	if _shop_panel == null:
 		return
+	_hide_offer_card()
 	for child in _shop_panel.get_children():
 		_shop_panel.remove_child(child)
 		child.queue_free()
 
+	# The stall's name, as the Compendium titles a page.
+	var shop_name := String(GameData.PATRON_SHOP_NAMES.get(RunState.patron, ""))
+	if shop_name != "":
+		var title := Label.new()
+		title.text = Locale.t(shop_name)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.add_theme_font_override("font", UITheme.font_at("display", 700))
+		title.add_theme_font_size_override("font_size", 18)
+		title.add_theme_color_override("font_color", UITheme.GOLD)
+		_shop_panel.add_child(title)
+
+	# The purse, set off by a faint gold rule like the Compendium's Time Energy
+	# strip.
+	var purse_strip := PanelContainer.new()
+	var purse_box := StyleBoxFlat.new()
+	purse_box.bg_color = Color(0, 0, 0, 0)
+	purse_box.border_width_bottom = 1
+	purse_box.border_color = GOLD_RULE
+	purse_box.content_margin_bottom = 6
+	purse_strip.add_theme_stylebox_override("panel", purse_box)
+	_shop_panel.add_child(purse_strip)
 	var purse := Label.new()
 	purse.text = Locale.t("⏳ %d · %d left") % [RunState.gold, RunState.shop_buys_left()]
 	purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	purse.add_theme_font_override("font", UITheme.font("pixel"))
+	purse.add_theme_font_override("font", UITheme.font_at("display", 600))
 	purse.add_theme_font_size_override("font_size", 16)
-	purse.add_theme_color_override("font_color", UITheme.GOLD_PILL_TEXT)
-	_shop_panel.add_child(purse)
+	purse.add_theme_color_override("font_color", UITheme.GOLD)
+	purse_strip.add_child(purse)
 
 	if RunState.shop_buys_left() <= 0 or RunState.shop_items.is_empty():
 		var done := Label.new()
@@ -236,7 +263,7 @@ func _rebuild_shop() -> void:
 		done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		done.add_theme_font_override("font", UITheme.font("body"))
 		done.add_theme_font_size_override("font_size", 15)
-		done.add_theme_color_override("font_color", UITheme.W95_DARKER)
+		done.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 		_shop_panel.add_child(done)
 		return
 
@@ -248,6 +275,7 @@ func _rebuild_shop() -> void:
 	reroll.focus_mode = Control.FOCUS_NONE
 	reroll.add_theme_font_override("font", UITheme.font("pixel"))
 	reroll.add_theme_font_size_override("font_size", 15)
+	_style_ghost(reroll)
 	reroll.disabled = RunState.gold < GameData.REROLL_COST
 	reroll.pressed.connect(func():
 		if RunState.shop_reroll():
@@ -264,13 +292,26 @@ func _rebuild_shop() -> void:
 func _offer_button(item: Dictionary) -> Button:
 	var price := int(item.get("price", 0))
 	var button := Button.new()
-	button.text = "%s %s\n⏳ %d" % [item.get("icon", ""),
-		Locale.t(String(item.get("name", ""))), price]
+	var tex := AssetPaths.item_icon(String(item.get("id", "")))
+	if tex != null:
+		button.icon = tex
+		button.add_theme_constant_override("icon_max_width", 32)
+		button.add_theme_constant_override("h_separation", 10)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.text = "%s\n⏳ %d" % [Locale.t(String(item.get("name", ""))), price]
+	else:
+		button.text = "%s %s\n⏳ %d" % [item.get("icon", ""),
+			Locale.t(String(item.get("name", ""))), price]
 	button.focus_mode = Control.FOCUS_NONE
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.add_theme_font_override("font", UITheme.font("pixel"))
+	button.add_theme_font_override("font", UITheme.font_at("display", 600))
 	button.add_theme_font_size_override("font_size", 16)
-	button.tooltip_text = Locale.t(String(item.get("desc", "")))
+	# Hovering an offer shows the same item card as an inventory slot, beside
+	# the stall. (Godot's own tooltip could not size the card: it came up as
+	# an empty, overlong panel.)
+	button.mouse_entered.connect(_show_offer_card.bind(item, button))
+	button.mouse_exited.connect(_hide_offer_card)
+	_style_offer(button)
 	button.disabled = RunState.gold < price \
 		or RunState.inventory.size() >= GameData.INVENTORY_SLOTS
 	button.pressed.connect(func():
@@ -303,8 +344,108 @@ func _corner_button(label: String) -> Button:
 	var button := Button.new()
 	button.text = Locale.t(label)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_override("font", UITheme.font("pixel"))
+	button.add_theme_font_size_override("font_size", 14)
+	_style_ghost(button)
 	return button
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  The Compendium's look, for the stall
+# ══════════════════════════════════════════════════════════════════════════════
+
+const GOLD_RULE := Color(0.831, 0.659, 0.294, 0.18)
+const GOLD_WASH := Color(0.831, 0.659, 0.294, 0.12)
+
+
+## The item card for an offer, to the left of the stall and level with the
+## offer, kept on screen. It lives on its own canvas layer so the board and the
+## stall never draw over it.
+func _show_offer_card(item: Dictionary, anchor: Control) -> void:
+	_hide_offer_card()
+	if _card_layer == null:
+		_card_layer = CanvasLayer.new()
+		_card_layer.layer = 60
+		add_child(_card_layer)
+	var card := ItemCard.build(item, int(item.get("price", 0)))
+	_card_layer.add_child(card)
+	await get_tree().process_frame  # let the card compute its size first
+	if not is_instance_valid(card) or not is_instance_valid(anchor):
+		return
+	var slot := anchor.get_global_rect()
+	var x := slot.position.x - card.size.x - 12.0
+	var y := clampf(slot.position.y, 8.0, 1080.0 - card.size.y - 8.0)
+	card.global_position = Vector2(maxf(x, 8.0), y)
+
+
+func _hide_offer_card() -> void:
+	if _card_layer == null:
+		return
+	for child in _card_layer.get_children():
+		_card_layer.remove_child(child)
+		child.queue_free()
+
+
+## The dark panel and dim-gold frame of the Compendium. `borders` is
+## left, top, right, bottom.
+static func _gold_frame(borders: Vector4, pad: int, round_top: bool) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = UITheme.BG_PANEL
+	s.border_width_left = int(borders.x)
+	s.border_width_top = int(borders.y)
+	s.border_width_right = int(borders.z)
+	s.border_width_bottom = int(borders.w)
+	s.border_color = UITheme.GOLD_DIM
+	if round_top:
+		s.corner_radius_top_left = 6
+		s.corner_radius_top_right = 6
+	else:
+		s.corner_radius_bottom_left = 6
+		s.corner_radius_bottom_right = 6
+	s.set_content_margin_all(pad)
+	return s
+
+
+static func _box(bg: Color, border: Color, pad := Vector2(12, 8)) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_border_width_all(1)
+	s.border_color = border
+	s.set_corner_radius_all(4)
+	s.content_margin_left = pad.x
+	s.content_margin_right = pad.x
+	s.content_margin_top = pad.y
+	s.content_margin_bottom = pad.y
+	return s
+
+
+## The Compendium's Prev / Next buttons: gold text, a faint gold outline that
+## brightens on hover.
+static func _style_ghost(b: Button) -> void:
+	b.add_theme_color_override("font_color", UITheme.GOLD)
+	b.add_theme_color_override("font_hover_color", UITheme.GOLD)
+	b.add_theme_color_override("font_pressed_color", UITheme.GOLD)
+	b.add_theme_color_override("font_disabled_color", Color(UITheme.GOLD_DIM, 0.6))
+	b.add_theme_stylebox_override("normal", _box(Color(0, 0, 0, 0.35), Color(UITheme.GOLD, 0.4), Vector2(10, 4)))
+	b.add_theme_stylebox_override("hover", _box(GOLD_WASH, UITheme.GOLD, Vector2(10, 4)))
+	b.add_theme_stylebox_override("pressed", _box(GOLD_WASH, UITheme.GOLD, Vector2(10, 4)))
+	b.add_theme_stylebox_override("disabled", _box(Color(0, 0, 0, 0.35), GOLD_RULE, Vector2(10, 4)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
+## An offer reads like a Compendium entry in its left list: parchment-light
+## Cinzel on dark, a gold wash and gold edge on hover, dimmed when unaffordable.
+static func _style_offer(b: Button) -> void:
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_color_override("font_color", UITheme.TEXT)
+	b.add_theme_color_override("font_hover_color", UITheme.GOLD)
+	b.add_theme_color_override("font_pressed_color", UITheme.GOLD)
+	b.add_theme_color_override("font_disabled_color", Color(UITheme.TEXT, 0.4))
+	b.add_theme_stylebox_override("normal", _box(Color(1, 1, 1, 0.03), GOLD_RULE))
+	b.add_theme_stylebox_override("hover", _box(GOLD_WASH, UITheme.GOLD))
+	b.add_theme_stylebox_override("pressed", _box(Color(0.831, 0.659, 0.294, 0.2), UITheme.GOLD))
+	b.add_theme_stylebox_override("disabled", _box(Color(0, 0, 0, 0.25), Color(1, 1, 1, 0.05)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
 ## Whether the patron's unasked commentary is switched off. Stored on the

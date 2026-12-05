@@ -107,6 +107,23 @@ static func bevel_sunken(bg: Color = W95_BG, pad := Vector2(12, 4), width := 2.0
 	return s
 
 
+## The Compendium's frame for a floating card: dark panel, dim-gold border,
+## rounded corners and a soft shadow. Item cards and every tooltip use it.
+static func card_frame() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(BG_PANEL, 0.97)
+	s.set_border_width_all(2)
+	s.border_color = GOLD_DIM
+	s.set_corner_radius_all(6)
+	s.shadow_color = Color(0, 0, 0, 0.55)
+	s.shadow_size = 10
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 14
+	s.content_margin_bottom = 14
+	return s
+
+
 ## Gold-bordered occult panel, used by the map, compendium and dialogue screens.
 static func occult_panel(bg: Color = BG_PANEL) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -145,6 +162,12 @@ static func build() -> Theme:
 	t.set_stylebox("hover", "Button", bevel_raised(W95_HOVER))
 	t.set_stylebox("pressed", "Button", bevel_sunken())
 	t.set_stylebox("disabled", "Button", bevel_raised(Color("b0b0b0")))
+
+	# Every plain tooltip wears the Compendium's frame, like the item cards.
+	t.set_stylebox("panel", "TooltipPanel", card_frame())
+	t.set_font("font", "TooltipLabel", body)
+	t.set_font_size("font_size", "TooltipLabel", 16)
+	t.set_color("font_color", "TooltipLabel", TEXT)
 
 	t.set_color("font_color", "Label", TEXT)
 

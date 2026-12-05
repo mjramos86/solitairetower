@@ -699,4 +699,6 @@ const MAP := {
 	"Select a Time Patron to begin your descent.": "Escolha um Patrono do Tempo para começar sua descida.",
 	"YOU": "VOCÊ",
 	"📞  Incoming Transmission -- ???": "📞  Transmissão recebida -- ???",
+	"Dee's Cabinet of Curiosities": "O gabinete de curiosidades de Dee",
+	"The Fotheringhay Hoard": "O tesouro de Fotheringhay",
 }

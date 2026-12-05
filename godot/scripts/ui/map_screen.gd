@@ -298,9 +298,13 @@ func _patron_badge() -> Control:
 	return box
 
 
+## The patron's name as the player knows it: the true name once revealed (Mary
+## is "The Other Queen" only until John Dee's thread names her).
 func _patron_name(id: String) -> String:
 	for p in Narrative.PATRONS:
 		if String(p.get("id", "")) == id:
+			if p.has("true_name") and SaveManager.is_patron_revealed(id):
+				return String(p["true_name"])
 			return String(p.get("name", id))
 	return "John Dee"
 
@@ -309,17 +313,21 @@ func _inventory_slots() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	for i in GameData.INVENTORY_SLOTS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
 		var label := Label.new()
 		if i < RunState.inventory.size():
 			var item: Dictionary = RunState.inventory[i]
-			label.text = "%s %s" % [item["icon"], Locale.t(item["name"])]
+			row.add_child(ItemCard.icon_node(item, 28))
+			label.text = Locale.t(item["name"])
 			label.add_theme_color_override("font_color", UITheme.TEXT)
 		else:
 			label.text = Locale.t("[ empty ]")
 			label.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 		label.add_theme_font_override("font", UITheme.font("pixel"))
 		label.add_theme_font_size_override("font_size", 22)
-		box.add_child(label)
+		row.add_child(label)
+		box.add_child(row)
 	return box
 
 
