@@ -3235,6 +3235,40 @@ func test_mary_items_on_board() -> void:
 	check_eq(UITheme.font("pixel").fallbacks.size(), fallback_count,
 		"asking again adds no second fallback")
 
+	# The stall wears the Compendium's look, and hovering an offer shows the same
+	# item card as an inventory slot, price included.
+	RunState.start_game("klondike", 5)
+	RunState.patron = "marie"
+	RunState.gold = 300
+	RunState.shop_items = [GameData.item_by_id("cloak")]
+	screen = (load("res://scenes/screens/game_screen.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	await get_tree().process_frame
+	var offer: Button = null
+	for btn in screen.find_children("*", "Button", true, false):
+		if (btn as Button).text.contains("Laundress"):
+			offer = btn
+	check(offer != null, "the stall offers the cloak")
+	check((offer.get_theme_stylebox("normal") as StyleBoxFlat) != null, "offers are drawn in the stall's own style")
+	offer.mouse_entered.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cards := get_tree().get_nodes_in_group("item_tooltip")
+	check_eq(cards.size(), 1, "hovering an offer shows its item card")
+	if cards.size() == 1:
+		var texts := []
+		for l in (cards[0] as Node).find_children("*", "Label", true, false):
+			texts.append((l as Label).text)
+		check(texts.has("Laundress's Cloak"), "the card names the item")
+		check(texts.has("⏳ 135"), "and shows its price")
+	offer.mouse_exited.emit()
+	await get_tree().process_frame
+	check_eq(get_tree().get_nodes_in_group("item_tooltip").filter(
+		func(n): return not n.is_queued_for_deletion()).size(), 0, "leaving the offer hides the card")
+	remove_child(screen)
+	screen.queue_free()
+	await get_tree().process_frame
+
 	# Ledger: the strip lists the stock in draw order.
 	RunState.start_game("klondike", 5)
 	RunState.gs["ledger"] = true
