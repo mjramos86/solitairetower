@@ -707,10 +707,9 @@ const DEE_FINAL := [
 # ══════════════════════════════════════════════════════════════════════════════
 #
 # Final, authored text: MARIE_GREETING ("Conversation 1"), MARIE_CHECKIN_*
-# ("D1"), MARIE_DIALOGUE3_* (the second pause) and MARIE_FINAL (before the
-# last floor). The victory lines and MARIE_DEFEAT are still PLACEHOLDERS,
-# written to stand up the structure: their order and routing are final, the
-# words are not. None of Mary's lines are translated yet, so French, Spanish
+# ("D1"), MARIE_DIALOGUE3_* (the second pause), MARIE_FINAL (before the last
+# floor) and MARIE_VICTORY (the run won). MARIE_DEFEAT is still a PLACEHOLDER,
+# written to stand up the structure: its routing is final, the words are not. None of Mary's lines are translated yet, so French, Spanish
 # and Portuguese players see the English until they are.
 #
 # MARIE_FINAL carries the one "glitch" beat: a stranger cuts into the call
@@ -725,7 +724,10 @@ const DEE_FINAL := [
 #   MARIE_CHECKIN_*       after floor 3 (index 2), intro + a menu of topics
 #   MARIE_DIALOGUE3_*     after floor 6 (index 5), intro + a menu of topics
 #   MARIE_FINAL           after floor 9 (index 8)
-#   MARIE_VICTORY_*       on winning the run (Dee has VICTORY_* for his)
+#   MARIE_VICTORY         on winning the run (Dee has VICTORY_* for his). A
+#                         straight scene: no choice, it ends on the player's
+#                         promise. The Sacred Shuffle cannot be reached yet,
+#                         so this is the only ending a run with her has.
 #   MARIE_DEFEAT          on losing the last life — new, Dee has no equivalent
 
 const MARIE_GREETING := [
@@ -1156,19 +1158,51 @@ const MARIE_FINAL := [
 	}
 ]
 
-const MARIE_VICTORY_LINES := [
-	"The Tower is cleared. You played it the way I would have — by refusing the rules that were never yours.",
-	"Dee will call this his victory. Let him. We both know whose wares carried you."
-]
-
-const MARIE_VICTORY_CHOICES := [
-	"Shall we go again?",
-	"I think I have earned a rest."
-]
-
-const MARIE_VICTORY_RESPONSES := [
-	"Of course. A queen never wins only once.",
-	"Rest is for those who are not being watched. Soon, then."
+const MARIE_VICTORY := [
+	{
+		"speaker": "marie",
+		"text": "Listen. Do you hear that?"
+	},
+	{
+		"speaker": "you",
+		"text": "Footsteps?"
+	},
+	{
+		"speaker": "marie",
+		"text": "The guards. They are coming for me."
+	},
+	{
+		"speaker": "marie",
+		"text": "You descended the whole Tower. And still, the Sacred Shuffle eludes you."
+	},
+	{
+		"speaker": "you",
+		"text": "I'm sorry."
+	},
+	{
+		"speaker": "marie",
+		"text": "Do not apologize. Begin again."
+	},
+	{
+		"speaker": "marie",
+		"text": "The loop will bring you back to the top of the Tower. Descend it again. And again, if you must. Until you find the Sacred Shuffle."
+	},
+	{
+		"speaker": "marie",
+		"text": "Do it for my lineage, so that my son's crown passes safely to his descendants."
+	},
+	{
+		"speaker": "marie",
+		"text": "And do it for yourself. You do not deserve to be trapped in this loop forever any more than I deserve that scaffold."
+	},
+	{
+		"speaker": "marie",
+		"text": "They are at the door. Promise me."
+	},
+	{
+		"speaker": "you",
+		"text": "I promise, my queen."
+	}
 ]
 
 const MARIE_DEFEAT := [

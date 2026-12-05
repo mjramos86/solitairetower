@@ -166,12 +166,20 @@ func _patron_speaker() -> String:
 	return "marie" if _patron == "marie" else "dee"
 
 
+## Dee's victory ends on a choice of two replies, each with its own answer.
+## Mary's is a straight scene that ends on the player's promise, so it has none.
 func _victory_choices() -> Array:
-	return Narrative.MARIE_VICTORY_CHOICES if _patron == "marie" else Narrative.VICTORY_CHOICES
+	return [] if _patron == "marie" else Narrative.VICTORY_CHOICES
 
 
 func _victory_responses() -> Array:
-	return Narrative.MARIE_VICTORY_RESPONSES if _patron == "marie" else Narrative.VICTORY_RESPONSES
+	return [] if _patron == "marie" else Narrative.VICTORY_RESPONSES
+
+
+## True while a victory exchange still owes the player its choice of reply.
+func _victory_choice_pending() -> bool:
+	return RunState.screen == "victory-dialogue" and _victory_choice < 0 \
+		and not _victory_choices().is_empty()
 
 
 func _configure() -> void:
@@ -190,11 +198,12 @@ func _configure() -> void:
 		"dee-final-dialogue":
 			_beats = Narrative.DEE_FINAL
 		"victory-dialogue":
-			_beats = []
-			var lines: Array = Narrative.MARIE_VICTORY_LINES if _patron == "marie" \
-				else Narrative.VICTORY_LINES
-			for line in lines:
-				_beats.append({"speaker": _patron_speaker(), "text": line})
+			if _patron == "marie":
+				_beats = Narrative.MARIE_VICTORY
+			else:
+				_beats = []
+				for line in Narrative.VICTORY_LINES:
+					_beats.append({"speaker": "dee", "text": line})
 		"marie-greeting":
 			_beats = Narrative.MARIE_GREETING
 		"marie-checkin":
@@ -943,7 +952,7 @@ func _render() -> void:
 	_layout_frame()
 
 	if _index >= _beats.size():
-		if RunState.screen == "victory-dialogue" and _victory_choice < 0:
+		if _victory_choice_pending():
 			_show_victory_choices()
 			return
 		if not _topics.is_empty() and _active_topic.is_empty():
@@ -1065,7 +1074,11 @@ func _advance() -> void:
 			_typing_label.visible_ratio = 1.0
 		return
 
-	if _index >= _beats.size() - 1 and _topics.is_empty() and _active_topic.is_empty():
+	# The last line ends the conversation, unless a victory exchange still owes
+	# the player its choice of reply (Dee's). Without that check, Continue on
+	# his last line skipped straight past the choice.
+	if _index >= _beats.size() - 1 and _topics.is_empty() and _active_topic.is_empty() \
+			and not _victory_choice_pending():
 		_finish()
 		return
 	_index += 1

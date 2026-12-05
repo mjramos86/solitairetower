@@ -3301,8 +3301,53 @@ func test_mary_dialogue() -> void:
 			if not ["marie", "you", "scene", "glitch"].has(who) and not bool(beat.get("scene", false)):
 				stray += 1
 	check_eq(stray, 0, "no Mary line is attributed to anyone else")
-	check_eq(Narrative.MARIE_VICTORY_CHOICES.size(), Narrative.MARIE_VICTORY_RESPONSES.size(),
-		"each victory choice has its answer")
+	check_eq(String(Narrative.MARIE_VICTORY.back()["text"]), "I promise, my queen.",
+		"her victory ends on the player's promise")
+	check_eq(String(Narrative.MARIE_VICTORY.back()["speaker"]), "you", "spoken by the player")
+
+	# Winning a run with her plays her scene straight through to the victory
+	# screen, with no choice of reply.
+	RunState.new_run()
+	RunState.patron = "marie"
+	RunState.set_screen("victory-dialogue")
+	var vdlg: Control = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(vdlg)
+	check_eq(vdlg._beats.size(), Narrative.MARIE_VICTORY.size(), "her victory plays her own scene")
+	var vpress := 0
+	var saw_choices := false
+	while RunState.screen == "victory-dialogue" and vpress < 80:
+		vdlg._advance()
+		vpress += 1
+		if vdlg._index >= vdlg._beats.size():
+			saw_choices = true
+	check_eq(RunState.screen, "victory", "it ends on the victory screen")
+	check(not saw_choices, "without a choice of reply")
+	vdlg.queue_free()
+
+	# Dee's victory still asks the player to choose. It used to skip the choice:
+	# Continue on his last line closed the scene before the choice could show.
+	RunState.new_run()
+	RunState.patron = "johndee"
+	RunState.set_screen("victory-dialogue")
+	vdlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(vdlg)
+	vpress = 0
+	while vdlg._victory_choice < 0 and RunState.screen == "victory-dialogue" and vpress < 40:
+		vdlg._advance()
+		vpress += 1
+		var buttons: Array = vdlg._content.find_children("*", "Button", true, false)
+		if buttons.size() == Narrative.VICTORY_CHOICES.size():
+			break
+	check_eq(RunState.screen, "victory-dialogue", "Dee's victory waits for the player's choice")
+	check_eq(vdlg._content.get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion()).size(),
+		Narrative.VICTORY_CHOICES.size(), "and offers both replies")
+	vdlg._choose_victory(0)
+	vpress = 0
+	while RunState.screen == "victory-dialogue" and vpress < 40:
+		vdlg._advance()
+		vpress += 1
+	check_eq(RunState.screen, "victory", "his answer then leads to the victory screen")
+	vdlg.queue_free()
 
 	# Losing the last life under her goes through her last word to game over.
 	RunState.new_run()
