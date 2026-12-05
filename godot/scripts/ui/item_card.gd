@@ -28,14 +28,7 @@ static func build(item: Dictionary, price := 0) -> PanelContainer:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	col.add_child(head)
-	var icon := Label.new()
-	icon.text = String(item.get("icon", ""))
-	# Explicit, so the emoji fallback applies even outside the themed tree (a
-	# tooltip lives in its own popup window, which does not inherit the theme).
-	icon.add_theme_font_override("font", UITheme.font("body"))
-	icon.add_theme_font_size_override("font_size", 32)
-	icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(icon)
+	head.add_child(icon_node(item, 48))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,6 +92,30 @@ static func build(item: Dictionary, price := 0) -> PanelContainer:
 		cost.add_theme_color_override("font_color", UITheme.GOLD)
 		foot.add_child(cost)
 	return panel
+
+
+## The item's pixel-art icon at `size` pixels, kept crisp; or, for an item with
+## no icon yet, its emoji.
+static func icon_node(item: Dictionary, size: int) -> Control:
+	var tex := AssetPaths.item_icon(String(item.get("id", "")))
+	if tex != null:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.custom_minimum_size = Vector2(size, size)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return pic
+	var glyph := Label.new()
+	glyph.text = String(item.get("icon", ""))
+	# Explicit, so the emoji fallback applies wherever the card is shown.
+	glyph.add_theme_font_override("font", UITheme.font("body"))
+	glyph.add_theme_font_size_override("font_size", int(size * 0.66))
+	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return glyph
 
 
 static func _rule() -> HSeparator:

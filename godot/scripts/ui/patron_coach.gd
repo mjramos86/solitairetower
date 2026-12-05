@@ -292,8 +292,16 @@ func _rebuild_shop() -> void:
 func _offer_button(item: Dictionary) -> Button:
 	var price := int(item.get("price", 0))
 	var button := Button.new()
-	button.text = "%s %s\n⏳ %d" % [item.get("icon", ""),
-		Locale.t(String(item.get("name", ""))), price]
+	var tex := AssetPaths.item_icon(String(item.get("id", "")))
+	if tex != null:
+		button.icon = tex
+		button.add_theme_constant_override("icon_max_width", 32)
+		button.add_theme_constant_override("h_separation", 10)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.text = "%s\n⏳ %d" % [Locale.t(String(item.get("name", ""))), price]
+	else:
+		button.text = "%s %s\n⏳ %d" % [item.get("icon", ""),
+			Locale.t(String(item.get("name", ""))), price]
 	button.focus_mode = Control.FOCUS_NONE
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.add_theme_font_override("font", UITheme.font_at("display", 600))

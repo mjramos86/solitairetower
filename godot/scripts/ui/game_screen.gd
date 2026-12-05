@@ -479,7 +479,8 @@ func _refresh_inventory() -> void:
 		if i < RunState.inventory.size():
 			var item: Dictionary = RunState.inventory[i]
 			var armed := not _item_mode.is_empty() and int(_item_mode.get("inv_index", -1)) == i
-			var button := _make_inv_slot(String(item["icon"]), armed)
+			var button := _make_inv_slot(String(item["icon"]), armed, false,
+				AssetPaths.item_icon(String(item.get("id", ""))))
 			# The rich hover card (below) is the only tooltip — no native OS tooltip,
 			# which would otherwise show a second, duplicate popup over it.
 			button.pressed.connect(_on_item_pressed.bind(i))
@@ -531,9 +532,17 @@ func _hide_item_tooltip() -> void:
 
 ## A compact 34×28 Win95 inventory slot. Empty slots are dim and inert; an armed
 ## item glows yellow, matching .inv-slot-btn / .empty-inv / .armed.
-func _make_inv_slot(glyph: String, armed: bool, empty := false) -> Button:
+func _make_inv_slot(glyph: String, armed: bool, empty := false, icon: Texture2D = null) -> Button:
 	var button := Button.new()
-	button.text = glyph
+	if icon != null:
+		# The item's pixel-art icon, kept crisp; its emoji only as a fallback.
+		button.icon = icon
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width", 24)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		button.set_meta("item_glyph", glyph)
+	else:
+		button.text = glyph
 	button.custom_minimum_size = Vector2(34, 28)
 	button.focus_mode = Control.FOCUS_NONE
 	var bg := UITheme.W95_BG

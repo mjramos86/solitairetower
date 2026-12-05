@@ -30,6 +30,19 @@ const _SUIT_FILE := ["spades", "hearts", "diamonds", "cubs"]
 
 
 ## Path to a card's painted face, by suit index and rank (1=A … 13=K).
+## Pixel-art icons for the shop items, drawn in code by tools/draw_item_icons.py
+## (32x32, one PNG per item id). Returns null for an item with no icon yet, so
+## callers fall back to the item's emoji.
+const ITEM_ICONS_DIR := "res://assets/items/"
+
+
+static func item_icon(item_id: String) -> Texture2D:
+	var path := ITEM_ICONS_DIR + item_id + ".png"
+	if item_id.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
 static func card_face(suit: int, rank: int) -> String:
 	return "%sCard_%s_%s.png" % [CARD_FACE_DIR, Cards.RANK_NAMES[rank], _SUIT_FILE[suit]]
 
