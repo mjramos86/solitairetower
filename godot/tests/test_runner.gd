@@ -3367,6 +3367,19 @@ func test_mary_dialogue() -> void:
 	check(SaveManager.has_seen("seen_marie_topics", "execution"), "and is ticked as seen")
 	dlg.queue_free()
 
+	# Her floor-6 pause opens on her theory about Elizabeth, then asks three
+	# questions about it.
+	check_eq(String(Narrative.MARIE_DIALOGUE3_INTRO[0]["text"]),
+		"Halfway down, and still alive. One of us is doing well.", "the second pause opens on her line")
+	check_eq(String(Narrative.MARIE_DIALOGUE3_INTRO.back()["text"]), "Smallpox. How convenient.",
+		"and the opening ends on the smallpox line")
+	var questions3 := []
+	for t3 in Narrative.MARIE_DIALOGUE3_TOPICS:
+		questions3.append(String(t3["question"]))
+	check_eq(questions3, ["Why would Elizabeth turn to the occult?",
+		"Isn't John Dee Elizabeth's astrologer?", "What will you do if Elizabeth is part of it?"],
+		"the second pause asks the three questions, in order")
+
 	# The call is a two-way video link: whoever speaks has the live feed.
 	RunState.set_screen("marie-greeting")
 	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
