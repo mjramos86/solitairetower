@@ -3190,6 +3190,51 @@ func test_mary_items_on_board() -> void:
 	screen.queue_free()
 	await get_tree().process_frame
 
+	# A card or rank picker closes once a choice is made. It used to stay open
+	# and live (its buttons captured a null layer), so a second click replayed
+	# the item and removed another one from the inventory.
+	RunState.start_game("klondike", 5)
+	RunState.inventory = [GameData.item_by_id("nomenclator"), GameData.item_by_id("cloak")]
+	screen = (load("res://scenes/screens/game_screen.tscn") as PackedScene).instantiate()
+	add_child(screen)
+	await get_tree().process_frame
+	var before_layers := []
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer:
+			before_layers.append(c)
+	screen._on_item_pressed(0)
+	var picker_layer: CanvasLayer = null
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer and not before_layers.has(c):
+			picker_layer = c
+	check(picker_layer != null, "the disc opens its rank picker")
+	var q_button: Button = null
+	for btn in picker_layer.find_children("*", "Button", true, false):
+		if (btn as Button).text == "Q":
+			q_button = btn
+	q_button.pressed.emit()
+	await get_tree().process_frame
+	check(not is_instance_valid(picker_layer), "choosing a rank closes the picker")
+	check_eq(RunState.inventory.size(), 1, "and spends only the disc")
+	check_eq(String(RunState.inventory[0]["id"]), "cloak", "the other item is untouched")
+	remove_child(screen)
+	screen.queue_free()
+	await get_tree().process_frame
+
+	# Item icons are emoji: every game font names the system emoji font as a
+	# fallback, so they render instead of showing as hex-code boxes.
+	for key in ["pixel", "body", "display", "dos"]:
+		var font_file: FontFile = UITheme.font(key)
+		var has_emoji := false
+		for fb in font_file.fallbacks:
+			if fb is SystemFont and Array((fb as SystemFont).font_names).has("Segoe UI Emoji"):
+				has_emoji = true
+		check(has_emoji, "the %s font falls back to the system emoji font" % key)
+	var fallback_count := UITheme.font("pixel").fallbacks.size()
+	UITheme.font("pixel")
+	check_eq(UITheme.font("pixel").fallbacks.size(), fallback_count,
+		"asking again adds no second fallback")
+
 	# Ledger: the strip lists the stock in draw order.
 	RunState.start_game("klondike", 5)
 	RunState.gs["ledger"] = true
@@ -3253,7 +3298,7 @@ func test_mary_dialogue() -> void:
 		check((scene as Array).size() > 0, "a Mary scene has beats")
 		for beat in scene:
 			var who := String(beat.get("speaker", "scene"))
-			if not ["marie", "you", "scene"].has(who) and not bool(beat.get("scene", false)):
+			if not ["marie", "you", "scene", "glitch"].has(who) and not bool(beat.get("scene", false)):
 				stray += 1
 	check_eq(stray, 0, "no Mary line is attributed to anyone else")
 	check_eq(Narrative.MARIE_VICTORY_CHOICES.size(), Narrative.MARIE_VICTORY_RESPONSES.size(),
@@ -3320,6 +3365,61 @@ func test_mary_dialogue() -> void:
 		guard += 1
 	check(dlg._active_topic.is_empty(), "the execution topic plays through and returns to the menu")
 	check(SaveManager.has_seen("seen_marie_topics", "execution"), "and is ticked as seen")
+	dlg.queue_free()
+
+	# Her floor-6 pause opens on her theory about Elizabeth, then asks three
+	# questions about it.
+	check_eq(String(Narrative.MARIE_DIALOGUE3_INTRO[0]["text"]),
+		"Halfway down, and still alive. One of us is doing well.", "the second pause opens on her line")
+	check_eq(String(Narrative.MARIE_DIALOGUE3_INTRO.back()["text"]), "Smallpox. How convenient.",
+		"and the opening ends on the smallpox line")
+	var questions3 := []
+	for t3 in Narrative.MARIE_DIALOGUE3_TOPICS:
+		questions3.append(String(t3["question"]))
+	check_eq(questions3, ["Why would Elizabeth turn to the occult?",
+		"Isn't John Dee Elizabeth's astrologer?", "What will you do if Elizabeth is part of it?"],
+		"the second pause asks the three questions, in order")
+
+	# Her final call, before the last floor: one choice of three replies, all
+	# answered alike, then a stranger cuts in, speaking Russian.
+	var glitch_at := -1
+	var choice_beats := 0
+	for i in Narrative.MARIE_FINAL.size():
+		var fb: Dictionary = Narrative.MARIE_FINAL[i]
+		if String(fb.get("speaker", "")) == "glitch":
+			glitch_at = i
+		if fb.has("choices"):
+			choice_beats += 1
+			check_eq(fb["choices"], ["You will also live forever.", "You will be remembered.",
+				"We will speak again."], "the player's three replies")
+	check_eq(choice_beats, 1, "the final call has a single choice")
+	check(glitch_at > 0, "the final call carries a glitch beat")
+	check_eq(String(Narrative.MARIE_FINAL[glitch_at]["text"]), "Алло? Алло? Здесь кто-нибудь есть?",
+		"the stranger speaks Russian")
+	check_eq(String(Narrative.MARIE_FINAL[glitch_at + 1]["text"]), "Did you hear that? It sounded Russian.",
+		"and the player names the language")
+	RunState.new_run()
+	RunState.patron = "marie"
+	RunState.floor_index = 8
+	RunState.set_screen("marie-final")
+	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	check(not dlg._snow.visible, "no snow on an ordinary line")
+	dlg._index = glitch_at
+	dlg._render()
+	check(dlg._snow.visible, "the glitch turns her feed to snow")
+	check(dlg._patron_plate.text.ends_with("???"), "under an unknown name plate")
+	check(dlg._title_label.text.ends_with("???"), "and the caller's name drops from the title bar")
+	dlg._index = glitch_at + 1
+	dlg._render()
+	check(not dlg._snow.visible, "the picture comes back on the next line")
+	check(dlg._title_label.text.ends_with("Mary Stuart"), "and so does her name")
+	check(dlg._self_plate.text.begins_with("●"), "the player is the one speaking")
+	var final_presses := 0
+	while RunState.screen == "marie-final" and final_presses < 120:
+		dlg._advance()
+		final_presses += 1
+	check_eq(RunState.screen, "map", "the final call plays through to the tower")
 	dlg.queue_free()
 
 	# The call is a two-way video link: whoever speaks has the live feed.

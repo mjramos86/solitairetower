@@ -51,7 +51,31 @@ const CARD_ASPECT := 116.0 / 160.0
 
 
 static func font(key: String) -> FontFile:
-	return load(AssetPaths.FONTS[key]) as FontFile
+	var f := load(AssetPaths.FONTS[key]) as FontFile
+	_ensure_emoji_fallback(f)
+	return f
+
+
+## The operating system's colour-emoji font, named explicitly. Item icons, the
+## variant glyphs and a few labels are emoji, and neither Cinzel nor Inter has
+## them. Godot's automatic system fallback did not reach an emoji font (the
+## shop and inventory icons came out as hex-code boxes), whereas naming one
+## does, so every game font gets this as its fallback: Windows, macOS and Linux
+## each have one of these. A machine with none still shows boxes.
+const EMOJI_FONTS := ["Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"]
+static var _emoji_fallback: SystemFont
+
+
+static func _ensure_emoji_fallback(f: FontFile) -> void:
+	if f == null:
+		return
+	if _emoji_fallback == null:
+		_emoji_fallback = SystemFont.new()
+		_emoji_fallback.font_names = PackedStringArray(EMOJI_FONTS)
+	if not f.fallbacks.has(_emoji_fallback):
+		var fb := f.fallbacks.duplicate()
+		fb.append(_emoji_fallback)
+		f.fallbacks = fb
 
 
 ## Variable-font instance at a given weight. Cinzel, EB Garamond and Playfair

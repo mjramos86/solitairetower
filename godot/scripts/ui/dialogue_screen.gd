@@ -113,6 +113,33 @@ var _patron_plate: Label
 var _self_tile: PanelContainer
 var _self_plate: Label
 var _self_picture: TextureRect
+## A "glitch" beat: someone else breaks into the call. The patron's feed turns
+## to snow under an unknown name plate, the title bar loses the caller's name,
+## and the stranger's words appear in the patron's bubble. Used once so far,
+## at the end of Mary's final call, where a voice speaks Russian.
+var _snow: SignalSnow
+var _title_label: Label
+
+
+## Animated television snow, drawn over the patron's portrait while a glitch
+## beat plays. It only redraws while visible.
+class SignalSnow extends Control:
+	const CELL := 6.0
+	var _rng := RandomNumberGenerator.new()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visibility_changed.connect(func(): set_process(is_visible_in_tree()))
+		set_process(false)
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		for y in int(size.y / CELL) + 1:
+			for x in int(size.x / CELL) + 1:
+				var v := _rng.randf()
+				draw_rect(Rect2(x * CELL, y * CELL, CELL, CELL), Color(v, v, v))
 var _content: VBoxContainer
 var _call_footer: HBoxContainer
 var _call_next: Button
@@ -510,6 +537,11 @@ func _build_call() -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	patron_holder.add_child(_portrait)
 	patron_holder.move_child(_portrait, 0)
+	_snow = SignalSnow.new()
+	_snow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_snow.visible = false
+	patron_holder.add_child(_snow)
+	patron_holder.move_child(_snow, 1)
 	_patron_plate.set_meta("name", "MARY STUART" if _patron == "marie" else "JOHN DEE")
 
 	# The text column, with the player's own camera pinned to its corner. The
@@ -607,22 +639,36 @@ func _video_tile() -> Array:
 
 ## Lights up whoever is talking: "patron", "you", or "" for narration, where
 ## neither feed is live and neither is dimmed.
+## Lights up whoever is talking: "patron", "you", "glitch" (a stranger on the
+## patron's line), or "" for narration.
 func _set_speaker(who: String) -> void:
 	if _patron_tile == null:
 		return
-	_style_feed(_patron_tile, _patron_plate, _portrait, who == "patron", who == "you")
-	_style_feed(_self_tile, _self_plate, _self_picture, who == "you", who == "patron")
+	var glitch := who == "glitch"
+	_style_feed(_patron_tile, _patron_plate, _portrait, who == "patron" or glitch, who == "you",
+		"???" if glitch else "")
+	_style_feed(_self_tile, _self_plate, _self_picture, who == "you", who == "patron" or glitch)
+	if _snow != null:
+		_snow.visible = glitch
+	if _title_label != null:
+		_title_label.text = Locale.t("📞  Incoming Transmission -- ???") if glitch else _title_text()
 
 
 func _style_feed(tile: PanelContainer, plate: Label, picture: CanvasItem, live: bool,
-		dimmed: bool) -> void:
+		dimmed: bool, name_override := "") -> void:
 	var style := tile.get_theme_stylebox("panel") as StyleBoxFlat
 	style.set_border_width_all(4 if live else 2)
 	style.border_color = SPEAKING if live else IDLE_BORDER
-	plate.text = ("● " if live else "") + String(plate.get_meta("name", ""))
+	var plate_name := name_override if name_override != "" else String(plate.get_meta("name", ""))
+	plate.text = ("● " if live else "") + plate_name
 	plate.add_theme_color_override("font_color", SPEAKING if live else IDLE_PLATE)
 	if picture != null:
 		picture.modulate = IDLE_DIM if dimmed else Color.WHITE
+
+
+func _title_text() -> String:
+	return Locale.t("📞  Incoming Transmission -- Mary Stuart") if _patron == "marie" \
+		else Locale.t("📞  Incoming Transmission -- John Dee")
 
 
 func _build_titlebar() -> Control:
@@ -640,8 +686,8 @@ func _build_titlebar() -> Control:
 	bar.add_child(row)
 
 	var title := Label.new()
-	title.text = Locale.t("📞  Incoming Transmission -- Mary Stuart") if _patron == "marie" \
-		else Locale.t("📞  Incoming Transmission -- John Dee")
+	title.text = _title_text()
+	_title_label = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", UITheme.font("pixel"))
 	title.add_theme_font_size_override("font_size", 18)
@@ -743,6 +789,11 @@ func _call_content(beat: Dictionary) -> void:
 
 	if speaker == _patron_speaker():
 		_set_speaker("patron")
+		_content.add_child(_speech_bubble(text, "left"))
+		return
+
+	if speaker == "glitch":
+		_set_speaker("glitch")
 		_content.add_child(_speech_bubble(text, "left"))
 		return
 

@@ -697,4 +697,5 @@ const MAP := {
 	"📞  Incoming Transmission -- Mary Stuart": "📞  Transmission entrante -- Mary Stuart",
 	"Select a Time Patron to begin your descent.": "Choisissez un Mécène du Temps pour commencer votre descente.",
 	"YOU": "VOUS",
+	"📞  Incoming Transmission -- ???": "📞  Transmission entrante -- ???",
 }

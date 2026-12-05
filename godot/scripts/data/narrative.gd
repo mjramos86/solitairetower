@@ -703,14 +703,19 @@ const DEE_FINAL := [
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  Mary Stuart — PLACEHOLDER TEXT
+#  Mary Stuart
 # ══════════════════════════════════════════════════════════════════════════════
 #
-# MARIE_GREETING ("Conversation 1") and MARIE_CHECKIN_* ("D1") are authored
-# scenes. Every other scene below is still a placeholder written to stand up the structure: the scenes,
-# their order and their routing are final, the words are not. None of Mary's
-# lines are translated yet, so French, Spanish and Portuguese players see the
-# English until they are.
+# Final, authored text: MARIE_GREETING ("Conversation 1"), MARIE_CHECKIN_*
+# ("D1"), MARIE_DIALOGUE3_* (the second pause) and MARIE_FINAL (before the
+# last floor). The victory lines and MARIE_DEFEAT are still PLACEHOLDERS,
+# written to stand up the structure: their order and routing are final, the
+# words are not. None of Mary's lines are translated yet, so French, Spanish
+# and Portuguese players see the English until they are.
+#
+# MARIE_FINAL carries the one "glitch" beat: a stranger cuts into the call
+# and speaks Russian (shown in Cyrillic, never translated), teasing the next
+# Time Patron. The dialogue screen turns her feed to snow for that line.
 #
 # Mary speaks as "marie" (the patron id), so the dialogue screen gives her the
 # speech bubble and her own portrait, exactly as it does Dee.
@@ -915,36 +920,142 @@ const MARIE_CHECKIN_TOPICS := [
 const MARIE_DIALOGUE3_INTRO := [
 	{
 		"speaker": "marie",
-		"text": "Halfway down. The Cult will have noticed you by now. Good — let them watch the wrong hand."
+		"text": "Halfway down, and still alive. One of us is doing well."
+	},
+	{
+		"speaker": "you",
+		"text": "Are you still... you know. Hours away?"
+	},
+	{
+		"speaker": "marie",
+		"text": "Time is strange tonight. The candle has not moved since we spoke. I suspect Lord Dee's doing."
+	},
+	{
+		"speaker": "you",
+		"text": "That's good news, right?"
+	},
+	{
+		"speaker": "marie",
+		"text": "Do not mistake a delay for a pardon. Now, I have been thinking about this Cult of yours. I have a theory, and you will listen to it."
+	},
+	{
+		"speaker": "you",
+		"text": "Go ahead."
+	},
+	{
+		"speaker": "marie",
+		"text": "If the Cult already existed in my time, I know exactly who would be at its head. My cousin Elizabeth."
+	},
+	{
+		"speaker": "you",
+		"text": "That was fast."
+	},
+	{
+		"speaker": "marie",
+		"text": "I have had nineteen years in captivity to think about her. It was hardly a difficult question."
+	},
+	{
+		"speaker": "marie",
+		"text": "She has held her throne for twenty-eight years. No husband. No heir. Half of Europe wants her dead, and yet she lives on, untouched."
+	},
+	{
+		"speaker": "marie",
+		"text": "A reign like that is either a miracle or a bargain. And I do not believe God is that fond of her."
+	},
+	{
+		"speaker": "you",
+		"text": "Apparently the Cult members wear animal masks. They say the dark arts disfigure them."
+	},
+	{
+		"speaker": "marie",
+		"text": "Do they now."
+	},
+	{
+		"speaker": "marie",
+		"text": "That would explain her face. She paints it as white as a wall, every single day. To hide the scars of the smallpox, they claim."
+	},
+	{
+		"speaker": "marie",
+		"text": "Smallpox. How convenient."
 	}
 ]
 
 const MARIE_DIALOGUE3_TOPICS := [
 	{
-		"id": "cult",
-		"question": "What does the Cult want with you?",
+		"id": "occult",
+		"question": "Why would Elizabeth turn to the occult?",
 		"beats": [
 			{
 				"speaker": "marie",
-				"text": "What everyone has always wanted with me: a crown to place, and a head to remove."
-			},
-			{
-				"speaker": "you",
-				"text": "That is grim."
+				"text": "To keep what she has. That is all she has ever done."
 			},
 			{
 				"speaker": "marie",
-				"text": "It is history. Grim is merely its accent."
+				"text": "She chose the very day of her coronation by reading the stars. Ask your history books if you doubt me."
+			},
+			{
+				"speaker": "you",
+				"text": "Okay, but picking a lucky date isn't exactly joining a cult."
+			},
+			{
+				"speaker": "marie",
+				"text": "It is the first step. First you ask the stars for a good day. Then you ask the cards for a good year. Then you ask them for a crown that never falls."
+			},
+			{
+				"speaker": "marie",
+				"text": "Patience is a queen's greatest weapon. Who better to found a Cult of it than a queen who has waited out every one of her enemies?"
+			},
+			{
+				"speaker": "you",
+				"text": "Including you."
+			},
+			{
+				"speaker": "marie",
+				"text": "...Including me."
 			}
 		]
 	},
 	{
-		"id": "queens",
-		"question": "Why so many Queens among your wares?",
+		"id": "dee",
+		"question": "Isn't John Dee Elizabeth's astrologer?",
 		"beats": [
 			{
 				"speaker": "marie",
-				"text": "Because a Queen on the board is the only piece that should answer to no one. I intend to prove it."
+				"text": "He is."
+			},
+			{
+				"speaker": "you",
+				"text": "So why do you trust him?"
+			},
+			{
+				"speaker": "marie",
+				"text": "Who said I trust him?"
+			},
+			{
+				"speaker": "marie",
+				"text": "A man who serves the Queen of England and secretly visits her prisoner is either a traitor or bait. I have not yet decided which."
+			},
+			{
+				"speaker": "marie",
+				"text": "Either way, he showed me my son on a throne. A liar would have shown me my own."
+			}
+		]
+	},
+	{
+		"id": "elizabeth",
+		"question": "What will you do if Elizabeth is part of it?",
+		"beats": [
+			{
+				"speaker": "marie",
+				"text": "In a few hours? Nothing. I will be dead."
+			},
+			{
+				"speaker": "marie",
+				"text": "But my son will sit on her throne after her. If she built this Cult to keep her crown, it will pass to a Stuart all the same."
+			},
+			{
+				"speaker": "marie",
+				"text": "There is a certain justice in that. Do try not to ruin it."
 			}
 		]
 	}
@@ -953,15 +1064,95 @@ const MARIE_DIALOGUE3_TOPICS := [
 const MARIE_FINAL := [
 	{
 		"speaker": "marie",
-		"text": "One floor left. I know a little about last mornings."
+		"text": "The candle is burning again."
 	},
 	{
 		"speaker": "you",
-		"text": "Any advice?"
+		"text": "What?"
 	},
 	{
 		"speaker": "marie",
-		"text": "Dress well. Speak plainly. And never let them see you count the cards you have left."
+		"text": "Since you first spoke to me, it had not moved. Now look at it. Time has remembered me."
+	},
+	{
+		"speaker": "marie",
+		"text": "I can hear them in the hall below. The scaffold. They are testing the boards."
+	},
+	{
+		"speaker": "you",
+		"text": "Your Majesty..."
+	},
+	{
+		"speaker": "marie",
+		"text": "I told myself I was ready. I have had nineteen years to be ready."
+	},
+	{
+		"speaker": "marie",
+		"text": "I am not."
+	},
+	{
+		"speaker": "marie",
+		"text": "I am afraid. There. A queen should never say such a thing aloud."
+	},
+	{
+		"speaker": "you",
+		"text": "Time is more complicated than it looks. We're talking right now, across four hundred years."
+	},
+	{
+		"speaker": "you",
+		"text": "And we're stuck in a time loop. For all we know, this is the thousandth time we've had this conversation."
+	},
+	{
+		"speaker": "marie",
+		"text": "The thousandth time. And I still have not found my courage."
+	},
+	{
+		"speaker": "you",
+		"text": "You may die today, but..."
+	},
+	{
+		"speaker": "you",
+		"choices": [
+			"You will also live forever.",
+			"You will be remembered.",
+			"We will speak again."
+		]
+	},
+	{
+		"speaker": "marie",
+		"text": "..."
+	},
+	{
+		"speaker": "marie",
+		"text": "Thank you."
+	},
+	{
+		"speaker": "marie",
+		"text": "Enough. You did not descend this far to comfort a dying woman."
+	},
+	{
+		"speaker": "you",
+		"text": "Do you know who the next Time Patron will be?"
+	},
+	{
+		"speaker": "marie",
+		"text": "I have no idea. Lord Dee tells me what I need to know, and never a word more."
+	},
+	{
+		"speaker": "glitch",
+		"text": "Алло? Алло? Здесь кто-нибудь есть?"
+	},
+	{
+		"speaker": "you",
+		"text": "Did you hear that? It sounded Russian."
+	},
+	{
+		"speaker": "marie",
+		"text": "Then your next patron will be found in Russia."
+	},
+	{
+		"speaker": "marie",
+		"text": "Go. Finish this. And if we truly speak again... do not tell me how it ends."
 	}
 ]
 
