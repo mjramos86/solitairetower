@@ -226,6 +226,14 @@ const CARDBACKS := [
 ## reveal what is hidden or look ahead (plus his two emergency escapes, the Vial
 ## of Quicksilver and the Queen's Patronage). A patron absent from this map sells
 ## the full catalogue.
+## The name over each patron's stall: what they sell, in their own voice. Dee
+## keeps a scholar's cabinet of curiosities; Mary, the things a prisoner hid
+## at Fotheringhay. A patron absent from this map has an untitled stall.
+const PATRON_SHOP_NAMES := {
+	"johndee": "Dee's Cabinet of Curiosities",
+	"marie": "The Fotheringhay Hoard",
+}
+
 const PATRON_ITEMS := {
 	"johndee": [
 		"sticky-note",   # Scrying Glass  — reveal a move

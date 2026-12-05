@@ -227,6 +227,18 @@ func _rebuild_shop() -> void:
 		_shop_panel.remove_child(child)
 		child.queue_free()
 
+	# The stall's name, as the Compendium titles a page.
+	var shop_name := String(GameData.PATRON_SHOP_NAMES.get(RunState.patron, ""))
+	if shop_name != "":
+		var title := Label.new()
+		title.text = Locale.t(shop_name)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.add_theme_font_override("font", UITheme.font_at("display", 700))
+		title.add_theme_font_size_override("font_size", 18)
+		title.add_theme_color_override("font_color", UITheme.GOLD)
+		_shop_panel.add_child(title)
+
 	# The purse, set off by a faint gold rule like the Compendium's Time Energy
 	# strip.
 	var purse_strip := PanelContainer.new()

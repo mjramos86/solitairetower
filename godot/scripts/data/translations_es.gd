@@ -703,4 +703,6 @@ const MAP := {
 	"Select a Time Patron to begin your descent.": "Elige a un Mecenas del Tiempo para comenzar tu descenso.",
 	"YOU": "TÚ",
 	"📞  Incoming Transmission -- ???": "📞  Transmisión entrante -- ???",
+	"Dee's Cabinet of Curiosities": "El gabinete de curiosidades de Dee",
+	"The Fotheringhay Hoard": "El tesoro de Fotheringhay",
 }
