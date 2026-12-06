@@ -455,6 +455,11 @@ func is_patron_revealed(id: String) -> bool:
 		return true
 	if id == "marie":
 		return has_seen("unlocked_connections", "johndee")
+	# The Russian stranger breaks into Mary's final call. Reaching that call is
+	# enough: it also covers saves that heard him before he was a patron, and a
+	# call skipped before his line came up.
+	if id == "russian":
+		return bool(profile.get("marie_final_done", false))
 	return false
 
 
