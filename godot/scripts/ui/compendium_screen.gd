@@ -461,29 +461,20 @@ func _build_page() -> void:
 	if entry.has("lore"):
 		_add_connection_section(entry)
 
-	# Free sections after the bio (Elizabeth's links to Dee and to Mary). One
-	# that names a patron waits until the game has revealed that patron.
-	for section in entry.get("sections", []):
-		var needs := String(section.get("requires_revealed", ""))
-		if needs != "" and not SaveManager.is_patron_revealed(needs):
-			continue
-		_add_heading(String(section["title"]))
-		for para in section["paragraphs"]:
-			_add_paragraph(String(para))
-
 	match String(entry["id"]):
 		"johndee":
 			_add_dee_transmissions()
 		"marie":
 			if _entry_revealed(entry):
 				_add_marie_transmissions()
-		"elizabeth":
-			_add_elizabeth_mentions()
 
 	if entry.has("strategy"):
 		_add_heading(String(entry.get("strategy_title", "Strategy")))
 		for para in entry["strategy"]:
 			_add_paragraph(String(para))
+
+	if entry.has("suspects"):
+		_add_suspects(entry["suspects"])
 
 
 ## The .compendium-entry-head: a 64px portrait beside the entry name.
@@ -657,31 +648,61 @@ func _add_marie_transmissions() -> void:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  Elizabeth I — what the patrons say of her
+#  The Cult of Patience — suspected members
 # ══════════════════════════════════════════════════════════════════════════════
 
-## The transmission lines about Elizabeth that the player has reached, from both
-## patrons, each under the call it comes from. Where she is the subject, the
-## whole exchange; where she is only named in passing, that one line.
-func _add_elizabeth_mentions() -> void:
-	_add_heading("Mentioned in Transmissions")
-
-	# Dee names her in his first contact, which every player has heard.
-	_add_subheading("John Dee — " + Locale.t("The First Contact"))
-	_add_transcript(_beats_from(Narrative.DEE_DIALOGUE, "Queen Elizabeth the First", true))
-
-	# Mary's lines name Mary, so they wait for the game to reveal her.
-	if not SaveManager.is_patron_revealed("marie"):
+## The people the player has heard suspected of belonging to the Cult, as a
+## plain list (name, then who suspects them), followed by the transmissions in
+## which the suspicion was discussed.
+func _add_suspects(suspects: Array) -> void:
+	_add_heading("Suspected Members")
+	var heard := []
+	for suspect in suspects:
+		if bool(SaveManager.profile.get(String(suspect["heard"]), false)):
+			heard.append(suspect)
+	if heard.is_empty():
+		_add_paragraph("No member of the Cult has been named yet.")
 		return
-	var respite := _seen_topic_ids(Narrative.MARIE_CHECKIN_TOPICS, "seen_marie_topics", ["execution"])
-	if not respite.is_empty():
-		_add_subheading("Mary Stuart — " + Locale.t("A Moment's Respite"))
-		_add_topics(Narrative.MARIE_CHECKIN_TOPICS, respite)
-	if bool(SaveManager.profile.get("marie_dialogue3_done", false)):
-		_add_subheading("Mary Stuart — " + Locale.t("More Than Halfway"))
-		_add_transcript(_beats_from(Narrative.MARIE_DIALOGUE3_INTRO, "My cousin Elizabeth", false))
-		_add_topics(Narrative.MARIE_DIALOGUE3_TOPICS, _seen_topic_ids(
-			Narrative.MARIE_DIALOGUE3_TOPICS, "seen_marie3_topics", ["occult", "dee", "elizabeth"]))
+	for suspect in heard:
+		_add_suspect_row(suspect)
+
+	_add_heading("Recorded Transmissions")
+	for suspect in heard:
+		_add_suspicion_log(String(suspect["id"]))
+
+
+func _add_suspect_row(suspect: Dictionary) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	var name_label := Label.new()
+	name_label.text = "•  " + Locale.t(String(suspect["name"]))
+	name_label.add_theme_font_override("font", UITheme.font_at("display", 600))
+	name_label.add_theme_font_size_override("font_size", 19)
+	name_label.add_theme_color_override("font_color", UITheme.GOLD)
+	row.add_child(name_label)
+	var note := Label.new()
+	note.text = Locale.t(String(suspect["note"]))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_override("font", UITheme.font("body"))
+	note.add_theme_font_size_override("font_size", 18)
+	note.add_theme_color_override("font_color", PAGE_TEXT)
+	var indent := MarginContainer.new()
+	indent.add_theme_constant_override("margin_left", 22)
+	indent.add_child(note)
+	row.add_child(indent)
+	_page.add_child(row)
+
+
+## Where each suspicion was voiced. Elizabeth: Mary lays out her theory after
+## floor 6, from "I have a theory" on, and the three questions about Elizabeth
+## that follow it, as far as the player has asked them.
+func _add_suspicion_log(id: String) -> void:
+	match id:
+		"elizabeth":
+			_add_subheading("Mary Stuart — " + Locale.t("More Than Halfway"))
+			_add_transcript(_beats_from(Narrative.MARIE_DIALOGUE3_INTRO, "I have a theory", false))
+			_add_topics(Narrative.MARIE_DIALOGUE3_TOPICS, _seen_topic_ids(
+				Narrative.MARIE_DIALOGUE3_TOPICS, "seen_marie3_topics", ["occult", "dee", "elizabeth"]))
 
 
 ## The beat whose text contains `marker` and, unless `just_one`, every beat
