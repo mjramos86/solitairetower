@@ -63,6 +63,27 @@ const PATRONS := [
 		"patron_unlock_cost": 1000
 	},
 	{
+		# Glimpsed once, as the stranger who cuts into Mary's final call. He
+		# does not exist for the player until then: `appears_when_revealed`
+		# keeps him off the compendium and the patron picker entirely (not even
+		# a "???"), and the glitch beat in MARIE_FINAL reveals him.
+		"id": "russian",
+		"name": "Unknown Russian Time Patron",
+		"img": "res://assets/patrons/unknown_russian.png",
+		"unlocked": false,
+		"revealed": false,
+		"hidden_until_revealed": true,
+		"appears_when_revealed": true,
+		"in_development": true,
+		"coming": "Coming early 2027",
+		"bio": [
+			"During Mary Stuart's final transmission, on the eve of her execution, another voice broke into the line. Her image dissolved into static, and a stranger spoke:",
+			"«Алло? Алло? Здесь кто-нибудь есть?»",
+			"The words were Russian. Then the line cleared, and Mary was gone back to her candle. Neither she nor Lord Dee could say who the voice belonged to, or from which century it called.",
+			"Somewhere in Russia, a Time Patron is waiting to be found."
+		]
+	},
+	{
 		"id": "king",
 		"name": "The Sun King",
 		"unlocked": false,
@@ -1142,7 +1163,8 @@ const MARIE_FINAL := [
 	},
 	{
 		"speaker": "glitch",
-		"text": "Алло? Алло? Здесь кто-нибудь есть?"
+		"text": "Алло? Алло? Здесь кто-нибудь есть?",
+		"reveals": "russian"
 	},
 	{
 		"speaker": "you",

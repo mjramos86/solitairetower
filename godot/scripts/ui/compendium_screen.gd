@@ -47,6 +47,11 @@ func _ready() -> void:
 	# timeline is chronological.
 	_entries = []
 	for p in Narrative.PATRONS:
+		# A patron who `appears_when_revealed` has no entry at all — not even
+		# an "Unknown Patron" line — until the game reveals him.
+		if bool(p.get("appears_when_revealed", false)) \
+				and not SaveManager.is_patron_revealed(String(p["id"])):
+			continue
 		_entries.append(p)
 	for l in Narrative.LORE:
 		_entries.append(l)
@@ -447,7 +452,7 @@ func _build_page() -> void:
 	_add_entry_head(entry, true)
 
 	if bool(entry.get("in_development", false)):
-		_add_dev_note()
+		_add_dev_note(String(entry.get("coming", "")))
 
 	for para in entry.get("bio", []):
 		_add_paragraph(String(para))
@@ -743,9 +748,11 @@ func _unlock_style(bg: Color, border: Color) -> StyleBoxFlat:
 ## from the web build's devHTML — patron_unlock_cost exists in the data but its
 ## purchase flow was never implemented (tryUnlockPatron bails on inDevelopment),
 ## so there is deliberately no unlock button here.
-func _add_dev_note() -> void:
+func _add_dev_note(coming := "") -> void:
 	var note := Label.new()
 	note.text = Locale.t("⚙ This Time Patron is still in development and cannot yet be selected.")
+	if coming != "":
+		note.text += " " + Locale.t(coming) + "."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_override("font", UITheme.font("body"))
 	note.add_theme_font_size_override("font_size", 16)
