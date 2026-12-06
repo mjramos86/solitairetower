@@ -461,10 +461,24 @@ func _build_page() -> void:
 	if entry.has("lore"):
 		_add_connection_section(entry)
 
-	if String(entry["id"]) == "johndee":
-		_add_dee_transmissions()
-	elif String(entry["id"]) == "marie" and _entry_revealed(entry):
-		_add_marie_transmissions()
+	# Free sections after the bio (Elizabeth's links to Dee and to Mary). One
+	# that names a patron waits until the game has revealed that patron.
+	for section in entry.get("sections", []):
+		var needs := String(section.get("requires_revealed", ""))
+		if needs != "" and not SaveManager.is_patron_revealed(needs):
+			continue
+		_add_heading(String(section["title"]))
+		for para in section["paragraphs"]:
+			_add_paragraph(String(para))
+
+	match String(entry["id"]):
+		"johndee":
+			_add_dee_transmissions()
+		"marie":
+			if _entry_revealed(entry):
+				_add_marie_transmissions()
+		"elizabeth":
+			_add_elizabeth_mentions()
 
 	if entry.has("strategy"):
 		_add_heading(String(entry.get("strategy_title", "Strategy")))
@@ -640,6 +654,60 @@ func _add_marie_transmissions() -> void:
 		_add_transcript(Narrative.MARIE_FINAL)
 	else:
 		_add_locked_block("You have not yet reached this moment in your journey.")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Elizabeth I — what the patrons say of her
+# ══════════════════════════════════════════════════════════════════════════════
+
+## The transmission lines about Elizabeth that the player has reached, from both
+## patrons, each under the call it comes from. Where she is the subject, the
+## whole exchange; where she is only named in passing, that one line.
+func _add_elizabeth_mentions() -> void:
+	_add_heading("Mentioned in Transmissions")
+
+	# Dee names her in his first contact, which every player has heard.
+	_add_subheading("John Dee — " + Locale.t("The First Contact"))
+	_add_transcript(_beats_from(Narrative.DEE_DIALOGUE, "Queen Elizabeth the First", true))
+
+	# Mary's lines name Mary, so they wait for the game to reveal her.
+	if not SaveManager.is_patron_revealed("marie"):
+		return
+	var respite := _seen_topic_ids(Narrative.MARIE_CHECKIN_TOPICS, "seen_marie_topics", ["execution"])
+	if not respite.is_empty():
+		_add_subheading("Mary Stuart — " + Locale.t("A Moment's Respite"))
+		_add_topics(Narrative.MARIE_CHECKIN_TOPICS, respite)
+	if bool(SaveManager.profile.get("marie_dialogue3_done", false)):
+		_add_subheading("Mary Stuart — " + Locale.t("More Than Halfway"))
+		_add_transcript(_beats_from(Narrative.MARIE_DIALOGUE3_INTRO, "My cousin Elizabeth", false))
+		_add_topics(Narrative.MARIE_DIALOGUE3_TOPICS, _seen_topic_ids(
+			Narrative.MARIE_DIALOGUE3_TOPICS, "seen_marie3_topics", ["occult", "dee", "elizabeth"]))
+
+
+## The beat whose text contains `marker` and, unless `just_one`, every beat
+## after it to the end of the scene.
+func _beats_from(beats: Array, marker: String, just_one: bool) -> Array:
+	for i in beats.size():
+		if String(beats[i].get("text", "")).contains(marker):
+			return [beats[i]] if just_one else beats.slice(i)
+	return []
+
+
+## Those of `ids` the player has asked about, in the order the menu lists them.
+func _seen_topic_ids(topics: Array, seen_key: String, ids: Array) -> Array:
+	var out := []
+	for topic in topics:
+		var id := String(topic["id"])
+		if id in ids and SaveManager.has_seen(seen_key, id):
+			out.append(id)
+	return out
+
+
+func _add_topics(topics: Array, ids: Array) -> void:
+	for topic in topics:
+		if String(topic["id"]) in ids:
+			_add_topic_question(Locale.t(String(topic["question"])))
+			_add_transcript(topic["beats"])
 
 
 ## `lock_if_none`: show the locked block when no topic has been asked yet. Off
