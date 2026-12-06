@@ -3726,6 +3726,24 @@ func test_mary_dialogue() -> void:
 	await get_tree().process_frame
 	SaveManager.erase_all()
 
+	# A save that reached Mary's final call before the stranger was a patron
+	# (or skipped the call) has the call's flag but no reveal on record. He
+	# appears there too.
+	SaveManager.profile["marie_final_done"] = true
+	check(SaveManager.is_patron_revealed("russian"), "reaching Mary's final call reveals him")
+	comp = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+	add_child(comp)
+	ids = []
+	for e in comp._entries:
+		ids.append(String(e["id"]))
+	check(ids.has("russian"), "an older save that reached the call lists him in the compendium")
+	comp.free()
+	picker_r = load("res://scenes/screens/patron_select_screen.tscn").instantiate()
+	add_child(picker_r)
+	check_eq(picker_r._grid.get_child_count(), 7, "and shows his card on the picker")
+	picker_r.free()
+	SaveManager.erase_all()
+
 	# The call is a two-way video link: whoever speaks has the live feed.
 	RunState.set_screen("marie-greeting")
 	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
