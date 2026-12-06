@@ -16,8 +16,8 @@ extends Control
 ##
 ## Alongside the nav list sits a "Timeline of Civilization" that plots every
 ## discovered entry by year and glows where two of them are historically linked.
-## John Dee's page also carries the "Recorded Transmissions" — transcripts of
-## every conversation the player has reached with him. Prev/Next page buttons and
+## John Dee's and Mary Stuart's pages also carry the "Recorded Transmissions" —
+## transcripts of every conversation the player has reached with them. Prev/Next page buttons and
 ## a "new content" badge on the map complete the port.
 
 ## Page prose colour, matching .compendium-page { color:#f0ede5 }.
@@ -463,6 +463,8 @@ func _build_page() -> void:
 
 	if String(entry["id"]) == "johndee":
 		_add_dee_transmissions()
+	elif String(entry["id"]) == "marie" and _entry_revealed(entry):
+		_add_marie_transmissions()
 
 	if entry.has("strategy"):
 		_add_heading(String(entry.get("strategy_title", "Strategy")))
@@ -600,14 +602,56 @@ func _add_dee_transmissions() -> void:
 		_add_locked_block("You have not yet reached this moment in your journey.")
 
 
-func _add_seen_topics(topics: Array, seen_key: String) -> void:
+# ══════════════════════════════════════════════════════════════════════════════
+#  Mary Stuart — Recorded Transmissions
+# ══════════════════════════════════════════════════════════════════════════════
+
+## Mary's transmissions, laid out like John Dee's: one subsection per call,
+## filled in once the player has reached it in a run with her. Her check-in and
+## second pause open with the lines that lead into the topic menu (the second
+## carries her theory about Elizabeth), then the topics the player asked.
+func _add_marie_transmissions() -> void:
+	_add_heading("Recorded Transmissions")
+	var flags: Dictionary = SaveManager.profile
+
+	_add_subheading("The First Contact")
+	if bool(flags.get("marie_greeting_done", false)) \
+			or bool(flags.get("marie_checkin_done", false)):
+		_add_transcript(Narrative.MARIE_GREETING)
+	else:
+		_add_locked_block("You have not yet reached this moment in your journey.")
+
+	_add_subheading("A Moment's Respite")
+	if bool(flags.get("marie_checkin_done", false)):
+		_add_transcript(Narrative.MARIE_CHECKIN_INTRO)
+		_add_seen_topics(Narrative.MARIE_CHECKIN_TOPICS, "seen_marie_topics", false)
+	else:
+		_add_locked_block("You have not yet reached this moment in your journey.")
+
+	_add_subheading("More Than Halfway")
+	if bool(flags.get("marie_dialogue3_done", false)):
+		_add_transcript(Narrative.MARIE_DIALOGUE3_INTRO)
+		_add_seen_topics(Narrative.MARIE_DIALOGUE3_TOPICS, "seen_marie3_topics", false)
+	else:
+		_add_locked_block("You have not yet reached this moment in your journey.")
+
+	_add_subheading("The Final Threshold")
+	if bool(flags.get("marie_final_done", false)):
+		_add_transcript(Narrative.MARIE_FINAL)
+	else:
+		_add_locked_block("You have not yet reached this moment in your journey.")
+
+
+## `lock_if_none`: show the locked block when no topic has been asked yet. Off
+## where an opening transcript already stands for the call.
+func _add_seen_topics(topics: Array, seen_key: String, lock_if_none := true) -> void:
 	var any := false
 	for topic in topics:
 		if SaveManager.has_seen(seen_key, String(topic["id"])):
 			any = true
-			_add_topic_question(String(topic["question"]))
+			_add_topic_question(Locale.t(String(topic["question"])))
 			_add_transcript(topic["beats"])
-	if not any:
+	if not any and lock_if_none:
 		_add_locked_block("You have not yet reached this moment in your journey.")
 
 
@@ -639,15 +683,26 @@ func _add_transcript(beats: Array) -> void:
 			line.text = Locale.t(String(beat.get("text", "")))
 			line.add_theme_color_override("font_color", Color(UITheme.TEXT, 0.85))
 		elif beat.has("choices"):
-			line.text = Locale.t("You: ") + ", ".join(_fr_array(_as_string_array(beat["choices"])))
+			# The replies on offer, set apart with slashes: most end in their own
+			# punctuation, which a comma would run into ("Yes., Crystal clear.").
+			line.text = Locale.t("You: ") + "  /  ".join(_fr_array(_as_string_array(beat["choices"])))
 			line.add_theme_color_override("font_color", PAGE_TEXT)
 		else:
-			var label := "Dee" if String(beat.get("speaker", "")) == "dee" else Locale.t("You")
-			line.text = "%s: %s" % [label, _beat_text(beat)]
+			line.text = "%s: %s" % [_speaker_label(String(beat.get("speaker", ""))), _beat_text(beat)]
 			line.add_theme_color_override("font_color", PAGE_TEXT)
 		block.add_child(line)
 
 	_page.add_child(panel)
+
+
+## Who a transcript line is credited to. The stranger who breaks into Mary's
+## final call has no name yet, as on the call itself.
+func _speaker_label(speaker: String) -> String:
+	match speaker:
+		"dee": return "Dee"
+		"marie": return "Mary"
+		"glitch": return "???"
+	return Locale.t("You")
 
 
 ## A beat's `text` is usually a String, but a couple of "you" beats in the web

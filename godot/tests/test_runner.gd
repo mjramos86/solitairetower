@@ -2073,6 +2073,72 @@ func test_compendium_features() -> void:
 	check_eq(SaveManager.compendium_unseen_count(), 0, "opening the compendium clears the badge")
 	screen.queue_free()
 
+	# ── Mary Stuart's transmissions, like Dee's ──
+	SaveManager.erase_all()
+	SaveManager.mark_seen("unlocked_connections", "johndee")  # reveals Mary
+	SaveManager.mark_compendium_seen()
+	var marie_page := func() -> String:
+		var s: Control = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+		add_child(s)
+		for i in s._entries.size():
+			if String(s._entries[i]["id"]) == "marie":
+				s._selected = i
+		s._refresh()
+		var all := ""
+		for l in s.find_children("*", "Label", true, false):
+			var live := true
+			var n: Node = l
+			while n != null and n != s:
+				live = live and not n.is_queued_for_deletion()
+				n = n.get_parent()
+			if live:
+				all += (l as Label).text + "\n"
+		s.free()
+		return all
+	var before: String = marie_page.call()
+	check(before.contains("Recorded Transmissions"), "Mary's page has Recorded Transmissions")
+	check(not before.contains(String(Narrative.MARIE_GREETING[0]["text"])),
+		"her greeting is not logged before she has been chosen")
+
+	# Choosing her on the picker files the greeting.
+	RunState.set_screen("patron-select")
+	var picker: Control = load("res://scenes/screens/patron_select_screen.tscn").instantiate()
+	add_child(picker)
+	picker._choose("marie")
+	picker.free()
+	check(bool(SaveManager.profile.get("marie_greeting_done", false)),
+		"choosing Mary stamps her greeting")
+	check(SaveManager.compendium_signature().has("dlg-marie_greeting_done"),
+		"a newly logged transmission of hers badges the compendium")
+
+	SaveManager.profile["marie_checkin_done"] = true
+	SaveManager.profile["marie_dialogue3_done"] = true
+	SaveManager.profile["marie_final_done"] = true
+	SaveManager.mark_seen("seen_marie_topics", String(Narrative.MARIE_CHECKIN_TOPICS[0]["id"]))
+	SaveManager.mark_seen("seen_marie3_topics", String(Narrative.MARIE_DIALOGUE3_TOPICS[0]["id"]))
+	var after: String = marie_page.call()
+	for pair in [["greeting", Narrative.MARIE_GREETING], ["check-in opening", Narrative.MARIE_CHECKIN_INTRO],
+			["second-pause opening", Narrative.MARIE_DIALOGUE3_INTRO], ["final call", Narrative.MARIE_FINAL]]:
+		check(after.contains("Mary: " + String(pair[1][0]["text"])),
+			"her %s is logged, credited to Mary" % pair[0])
+	check(after.contains("Elizabeth"), "the log carries her theory about Elizabeth")
+	check(after.contains(String(Narrative.MARIE_CHECKIN_TOPICS[0]["question"])),
+		"an asked check-in topic shows its question")
+	check(after.contains(String(Narrative.MARIE_DIALOGUE3_TOPICS[0]["question"])),
+		"an asked second-pause topic shows its question")
+	check(not after.contains(String(Narrative.MARIE_CHECKIN_TOPICS[1]["question"])),
+		"a topic never asked stays out of the log")
+	check(after.contains("???: Алло?"), "the stranger's line is credited to ???")
+	check(not after.contains("You have not yet reached"), "nothing stays locked once all four are reached")
+
+	# The topic questions follow the language, like the lines under them.
+	var lang_before := Locale.lang
+	Locale.lang = "fr"
+	var fr_page: String = marie_page.call()
+	Locale.lang = lang_before
+	check(fr_page.contains(String(Locale._FR.MAP[String(Narrative.MARIE_CHECKIN_TOPICS[0]["question"])])),
+		"a topic question is shown in French")
+
 	SaveManager.erase_all()
 
 

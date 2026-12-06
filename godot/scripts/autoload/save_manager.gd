@@ -78,6 +78,12 @@ static func default_profile() -> Dictionary:
 		"dee_dialogue3_done": false,
 		"seen_dee3_topics": [],
 		"dee_final_done": false,
+		"marie_greeting_done": false,
+		"marie_checkin_done": false,
+		"seen_marie_topics": [],
+		"marie_dialogue3_done": false,
+		"seen_marie3_topics": [],
+		"marie_final_done": false,
 		"seen_compendium": [],
 		"revealed_patrons": [],
 		"music_volume": 0.7,
@@ -530,6 +536,15 @@ func compendium_signature() -> Array:
 		keys.append("dlg-d3:" + String(t))
 	if bool(profile.get("dee_final_done", false)):
 		keys.append("dlg-final")
+	if is_patron_revealed("marie"):
+		for flag in ["marie_greeting_done", "marie_checkin_done",
+				"marie_dialogue3_done", "marie_final_done"]:
+			if bool(profile.get(flag, false)):
+				keys.append("dlg-" + flag)
+		for t in profile.get("seen_marie_topics", []):
+			keys.append("dlg-marie-checkin:" + String(t))
+		for t in profile.get("seen_marie3_topics", []):
+			keys.append("dlg-marie-d3:" + String(t))
 	return keys
 
 
