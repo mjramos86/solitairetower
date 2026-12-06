@@ -1885,7 +1885,7 @@ func test_narrative() -> void:
 
 	# Content survived extraction intact.
 	check_eq(Narrative.PATRONS.size(), 7, "seven patrons")
-	check_eq(Narrative.LORE.size(), 1, "one lore entry")
+	check_eq(Narrative.LORE.size(), 2, "two lore entries: the Cult and Elizabeth I")
 	check_eq(Narrative.DEE_DIALOGUE.size(), 38, "intro has 38 beats")
 	check_eq(Narrative.DEE_FINAL.size(), 7, "final interlude has 7 beats")
 	check_eq(Narrative.DEE_CHECKIN_TOPICS.size(), 4, "checkin offers 4 topics")
@@ -2072,6 +2072,125 @@ func test_compendium_features() -> void:
 	# Opening the compendium clears the badge (mark_compendium_seen on _ready).
 	check_eq(SaveManager.compendium_unseen_count(), 0, "opening the compendium clears the badge")
 	screen.queue_free()
+
+	# ── Mary Stuart's transmissions, like Dee's ──
+	SaveManager.erase_all()
+	SaveManager.mark_seen("unlocked_connections", "johndee")  # reveals Mary
+	SaveManager.mark_compendium_seen()
+	var marie_page := func() -> String:
+		var s: Control = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+		add_child(s)
+		for i in s._entries.size():
+			if String(s._entries[i]["id"]) == "marie":
+				s._selected = i
+		s._refresh()
+		var all := ""
+		for l in s.find_children("*", "Label", true, false):
+			var live := true
+			var n: Node = l
+			while n != null and n != s:
+				live = live and not n.is_queued_for_deletion()
+				n = n.get_parent()
+			if live:
+				all += (l as Label).text + "\n"
+		s.free()
+		return all
+	var before: String = marie_page.call()
+	check(before.contains("Recorded Transmissions"), "Mary's page has Recorded Transmissions")
+	check(not before.contains(String(Narrative.MARIE_GREETING[0]["text"])),
+		"her greeting is not logged before she has been chosen")
+
+	# Choosing her on the picker files the greeting.
+	RunState.set_screen("patron-select")
+	var picker: Control = load("res://scenes/screens/patron_select_screen.tscn").instantiate()
+	add_child(picker)
+	picker._choose("marie")
+	picker.free()
+	check(bool(SaveManager.profile.get("marie_greeting_done", false)),
+		"choosing Mary stamps her greeting")
+	check(SaveManager.compendium_signature().has("dlg-marie_greeting_done"),
+		"a newly logged transmission of hers badges the compendium")
+
+	SaveManager.profile["marie_checkin_done"] = true
+	SaveManager.profile["marie_dialogue3_done"] = true
+	SaveManager.profile["marie_final_done"] = true
+	SaveManager.mark_seen("seen_marie_topics", String(Narrative.MARIE_CHECKIN_TOPICS[0]["id"]))
+	SaveManager.mark_seen("seen_marie3_topics", String(Narrative.MARIE_DIALOGUE3_TOPICS[0]["id"]))
+	var after: String = marie_page.call()
+	for pair in [["greeting", Narrative.MARIE_GREETING], ["check-in opening", Narrative.MARIE_CHECKIN_INTRO],
+			["second-pause opening", Narrative.MARIE_DIALOGUE3_INTRO], ["final call", Narrative.MARIE_FINAL]]:
+		check(after.contains("Mary: " + String(pair[1][0]["text"])),
+			"her %s is logged, credited to Mary" % pair[0])
+	check(after.contains("Elizabeth"), "the log carries her theory about Elizabeth")
+	check(after.contains(String(Narrative.MARIE_CHECKIN_TOPICS[0]["question"])),
+		"an asked check-in topic shows its question")
+	check(after.contains(String(Narrative.MARIE_DIALOGUE3_TOPICS[0]["question"])),
+		"an asked second-pause topic shows its question")
+	check(not after.contains(String(Narrative.MARIE_CHECKIN_TOPICS[1]["question"])),
+		"a topic never asked stays out of the log")
+	check(after.contains("???: Алло?"), "the stranger's line is credited to ???")
+	check(not after.contains("You have not yet reached"), "nothing stays locked once all four are reached")
+
+	# The topic questions follow the language, like the lines under them.
+	var lang_before := Locale.lang
+	Locale.lang = "fr"
+	var fr_page: String = marie_page.call()
+	Locale.lang = lang_before
+	check(fr_page.contains(String(Locale._FR.MAP[String(Narrative.MARIE_CHECKIN_TOPICS[0]["question"])])),
+		"a topic question is shown in French")
+
+	# ── Elizabeth I: history, her links, and what the patrons say of her ──
+	SaveManager.erase_all()
+	var page_of := func(id: String) -> String:
+		var s: Control = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+		add_child(s)
+		var found := false
+		for i in s._entries.size():
+			if String(s._entries[i]["id"]) == id:
+				s._selected = i
+				found = true
+		var all := ""
+		if found:
+			s._refresh()
+			for l in s.find_children("*", "Label", true, false):
+				var live := true
+				var n: Node = l
+				while n != null and n != s:
+					live = live and not n.is_queued_for_deletion()
+					n = n.get_parent()
+				if live:
+					all += (l as Label).text + "\n"
+		s.free()
+		return all
+	var eliz: String = page_of.call("elizabeth")
+	check(eliz.contains("Elizabeth I"), "a fresh save lists Elizabeth I")
+	check(eliz.contains("7 September 1533"), "her entry tells her life")
+	check(eliz.contains("Elizabeth and John Dee"), "her link to Dee is shown from the start")
+	check(eliz.contains("Mentioned in Transmissions"), "she has a transmissions section")
+	check(eliz.contains("Dee: My name is John Dee. Advisor and astrologer of Queen Elizabeth the First."),
+		"Dee's first-contact line about her is logged")
+	check(not eliz.contains("Mary Stuart") and not eliz.contains("Queen of Scots"),
+		"nothing on her page names Mary Stuart before the game reveals her")
+
+	SaveManager.mark_seen("unlocked_connections", "johndee")  # reveals Mary
+	eliz = page_of.call("elizabeth")
+	check(eliz.contains("Elizabeth and Mary Stuart"), "her link to Mary appears once Mary is revealed")
+	check(eliz.contains("never met"), "and tells their story")
+	check(not eliz.contains("Mary Stuart — "), "no Mary transmission before it is reached")
+
+	SaveManager.profile["marie_checkin_done"] = true
+	SaveManager.profile["marie_dialogue3_done"] = true
+	for id in ["execution", "cult"]:
+		SaveManager.mark_seen("seen_marie_topics", id)
+	SaveManager.mark_seen("seen_marie3_topics", "occult")
+	eliz = page_of.call("elizabeth")
+	check(eliz.contains("Why will you be executed?"), "Mary's answer about her execution is logged")
+	check(not eliz.contains("What do you know about the Cult of Patience?"),
+		"a topic that is not about Elizabeth stays out")
+	check(eliz.contains("Mary: If the Cult already existed in my time"), "Mary's theory is logged")
+	check(not eliz.contains("Halfway down, and still alive"), "the small talk before it is not")
+	check(eliz.contains("Why would Elizabeth turn to the occult?"), "an asked topic about her is logged")
+	check(not eliz.contains("What will you do if Elizabeth is part of it?"), "an unasked one is not")
 
 	SaveManager.erase_all()
 

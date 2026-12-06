@@ -130,6 +130,49 @@ const LORE := [
 			"The digitization of Solitaire in the 1990s was seen by the Cult as a historic windfall. For the first time, millions of games could be played simultaneously, by ordinary people, unaware of what they were searching for.",
 			"Their current plan is brutally simple: seize a building, an office tower, a building full of office workers, and force its occupants to play Solitaire continuously, around the clock. By the sheer law of large numbers, the Sacred Shuffle will eventually appear on one of the screens."
 		]
+	},
+	# Not a Time Patron: the queen both of them answer to, or plot against. Her
+	# entry is history only, no fiction. Its "sections" follow the bio; one
+	# with `requires_revealed` stays off the page until that patron is
+	# revealed, so her link to Mary does not name Mary before the game does.
+	# The compendium also gathers the unlocked transmission lines about her.
+	{
+		"id": "elizabeth",
+		"name": "Elizabeth I",
+		"img": "res://assets/patrons/elizabeth_cipher.png",
+		"unlocked": true,
+		"revealed": true,
+		"year": 1559,
+		"links": [
+			"johndee",
+			"marie"
+		],
+		"bio": [
+			"Elizabeth was born at Greenwich Palace on 7 September 1533, the daughter of King Henry VIII and his second wife, Anne Boleyn. When she was two, her mother was beheaded for adultery and treason, and Elizabeth was declared illegitimate. She was nonetheless educated with great care, and grew up fluent in Latin, Greek, French and Italian.",
+			"Her path to the throne was perilous. Under her Catholic half-sister, Mary I, she was suspected of involvement in Wyatt's Rebellion and imprisoned in the Tower of London in 1554. When Mary I died in November 1558, Elizabeth became queen at twenty-five. She was crowned on 15 January 1559.",
+			"Her reign of more than forty-four years is remembered as a golden age. She re-established the Protestant Church of England, was excommunicated by Pope Pius V in 1570, survived repeated Catholic plots against her life, and saw the Spanish Armada defeated in 1588. Hers was the England of Shakespeare and Marlowe, of Drake's voyage around the world and the first English colonies attempted in America.",
+			"She never married and had no children, and became known as the Virgin Queen. In 1562 she nearly died of smallpox. In later life she wore a heavy white makeup made from lead, often said to hide the scars it left. She died at Richmond Palace on 24 March 1603, aged sixty-nine, the last of the Tudors. Her crown passed to James VI of Scotland, who united the crowns of England and Scotland."
+		],
+		"sections": [
+			{
+				"title": "Elizabeth and John Dee",
+				"paragraphs": [
+					"John Dee crossed Elizabeth's path before she was queen. In 1555, under Mary I, he was arrested for \"calculating\": he had cast horoscopes of the queen, of her husband Philip, and of Elizabeth, which could be read as foretelling the queen's death. He was cleared of treason.",
+					"When Elizabeth came to the throne, Dee was asked, through her favourite Robert Dudley, to choose by the stars an auspicious day for her coronation. He chose 15 January 1559, and she was crowned that day.",
+					"For decades he advised her on mathematics, navigation and the occult. He urged England to build a navy and to claim lands overseas, and is credited with coining the phrase \"British Empire\". The queen visited him at his house and library in Mortlake, and in 1595 she made him Warden of Christ's College in Manchester."
+				]
+			},
+			{
+				"title": "Elizabeth and Mary Stuart",
+				"requires_revealed": "marie",
+				"paragraphs": [
+					"Mary, Queen of Scots, was Elizabeth's cousin: Mary's grandmother, Margaret Tudor, was the sister of Elizabeth's father, Henry VIII. That blood gave Mary a claim to the English throne, and to Catholics who had never accepted Henry's marriage to Anne Boleyn, she was its rightful heir. In France, Mary even displayed the royal arms of England beside her own.",
+					"When Mary fled Scotland in 1568, she crossed into England hoping for Elizabeth's help. Elizabeth kept her captive instead, for nearly nineteen years, moving her from castle to castle. The two queens never met.",
+					"Mary became the focus of Catholic plots to put her on Elizabeth's throne. In 1586, Elizabeth's spymaster, Sir Francis Walsingham, intercepted her secret letters, smuggled in and out of Chartley in beer barrels, and caught her approving the Babington Plot to assassinate Elizabeth.",
+					"Mary was tried and condemned. After long hesitation, Elizabeth signed her death warrant on 1 February 1587, and Mary was beheaded at Fotheringhay Castle a week later. Elizabeth claimed the warrant had been sent without her consent, and punished her secretary, William Davison. Sixteen years later, Mary's son James succeeded her."
+				]
+			}
+		]
 	}
 ]
 

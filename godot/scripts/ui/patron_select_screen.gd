@@ -219,5 +219,9 @@ func _choose(id: String) -> void:
 	RunState.patron = id
 	AudioManager.card_taken()
 	# Dee has already spoken by now — his first contact is the intro that leads
-	# here. Mary has not, so choosing her opens her line before the tower.
+	# here. Mary has not, so choosing her opens her line before the tower. The
+	# flag files the greeting in her Recorded Transmissions in the compendium.
+	if id == "marie":
+		SaveManager.profile["marie_greeting_done"] = true
+		SaveManager.mark_dirty()
 	RunState.set_screen("marie-greeting" if id == "marie" else "map")
