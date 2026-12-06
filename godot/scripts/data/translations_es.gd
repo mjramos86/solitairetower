@@ -705,4 +705,9 @@ const MAP := {
 	"📞  Incoming Transmission -- ???": "📞  Transmisión entrante -- ???",
 	"Dee's Cabinet of Curiosities": "El gabinete de curiosidades de Dee",
 	"The Fotheringhay Hoard": "El tesoro de Fotheringhay",
+	"Unknown Russian Time Patron": "Mecenas del Tiempo ruso desconocido",
+	"Coming early 2027": "Disponible a principios de 2027",
+	"During Mary Stuart's final transmission, on the eve of her execution, another voice broke into the line. Her image dissolved into static, and a stranger spoke:": "Durante la última transmisión de Mary Stuart, en vísperas de su ejecución, otra voz irrumpió en la línea. Su imagen se disolvió en estática y un desconocido habló:",
+	"The words were Russian. Then the line cleared, and Mary was gone back to her candle. Neither she nor Lord Dee could say who the voice belonged to, or from which century it called.": "Las palabras eran rusas. Luego la línea se aclaró y Mary volvió a su vela. Ni ella ni Lord Dee supieron decir de quién era aquella voz, ni desde qué siglo llamaba.",
+	"Somewhere in Russia, a Time Patron is waiting to be found.": "En algún lugar de Rusia, un Mecenas del Tiempo espera ser encontrado.",
 }

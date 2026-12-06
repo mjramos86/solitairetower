@@ -10,6 +10,9 @@ extends Control
 ## a padlocked "???".
 
 const CARD_W := 260.0
+## The widest the row of cards may get inside the 1920 canvas.
+const MAX_ROW_W := 1840.0
+var _card_w := CARD_W
 const PORTRAIT := 176.0
 
 @onready var _grid: HBoxContainer = $Layout/Grid
@@ -39,7 +42,16 @@ func _ready() -> void:
 	_confirm.add_theme_font_size_override("font_size", 14)
 	_confirm.add_theme_color_override("font_color", UITheme.TEXT_DIM)
 
+	# A patron who `appears_when_revealed` has no card at all until the game
+	# reveals him. The cards narrow a little when a seventh would overflow.
+	var shown := []
 	for patron in Narrative.PATRONS:
+		if bool(patron.get("appears_when_revealed", false)) and not _is_revealed(patron):
+			continue
+		shown.append(patron)
+	var gap := float(_grid.get_theme_constant("separation"))
+	_card_w = minf(CARD_W, (MAX_ROW_W - gap * (shown.size() - 1)) / shown.size())
+	for patron in shown:
 		_grid.add_child(_build_card(patron))
 
 
@@ -87,7 +99,7 @@ func _build_card(patron: Dictionary) -> Control:
 
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UITheme.occult_panel())
-	panel.custom_minimum_size = Vector2(CARD_W, 0)
+	panel.custom_minimum_size = Vector2(_card_w, 0)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -148,7 +160,7 @@ func _build_card(patron: Dictionary) -> Control:
 		occ_lbl.text = Locale.t(occ)
 		occ_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		occ_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		occ_lbl.custom_minimum_size = Vector2(CARD_W - 28, 0)
+		occ_lbl.custom_minimum_size = Vector2(_card_w - 28, 0)
 		occ_lbl.add_theme_font_override("font", UITheme.font("pixel"))
 		occ_lbl.add_theme_font_size_override("font_size", 13)
 		occ_lbl.add_theme_color_override("font_color", Color("a98b4f"))  # readable muted gold
@@ -161,7 +173,7 @@ func _build_card(patron: Dictionary) -> Control:
 		flavour.text = Locale.t(tagline)
 		flavour.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		flavour.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		flavour.custom_minimum_size = Vector2(CARD_W - 28, 0)
+		flavour.custom_minimum_size = Vector2(_card_w - 28, 0)
 		flavour.add_theme_font_override("font", UITheme.font("body"))
 		flavour.add_theme_font_size_override("font_size", 16)
 		flavour.add_theme_color_override("font_color", UITheme.TEXT)
@@ -175,7 +187,11 @@ func _build_card(patron: Dictionary) -> Control:
 		# Revealed but not yet playable.
 		var tag := Label.new()
 		tag.text = Locale.t("In development")
+		var coming := String(patron.get("coming", ""))
+		if coming != "":
+			tag.text += "\n" + Locale.t(coming)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tag.add_theme_font_override("font", UITheme.font("pixel"))
 		tag.add_theme_font_size_override("font_size", 12)
 		tag.add_theme_color_override("font_color", UITheme.GOLD)

@@ -60,7 +60,7 @@ func _ready() -> void:
 	test_item_effects()
 	test_mary_items()
 	await test_mary_items_on_board()
-	test_mary_dialogue()
+	await test_mary_dialogue()
 	test_narrative()
 	test_compendium_features()
 	test_every_scene_loads()
@@ -1884,7 +1884,7 @@ func test_narrative() -> void:
 	SaveManager.erase_all()
 
 	# Content survived extraction intact.
-	check_eq(Narrative.PATRONS.size(), 6, "six patrons")
+	check_eq(Narrative.PATRONS.size(), 7, "seven patrons")
 	check_eq(Narrative.LORE.size(), 1, "one lore entry")
 	check_eq(Narrative.DEE_DIALOGUE.size(), 38, "intro has 38 beats")
 	check_eq(Narrative.DEE_FINAL.size(), 7, "final interlude has 7 beats")
@@ -1897,7 +1897,10 @@ func test_narrative() -> void:
 	for p in Narrative.PATRONS:
 		check(p.has("id") and String(p["id"]) != "", "patron has an id")
 		check(p.has("name"), "patron %s has a name" % p.get("id", "?"))
-		check(p.has("year"), "patron %s has a year" % p.get("id", "?"))
+		# A patron only glimpsed (the Russian voice) has no known era yet, and
+		# stays off the timeline until he has one.
+		if not bool(p.get("appears_when_revealed", false)):
+			check(p.has("year"), "patron %s has a year" % p.get("id", "?"))
 
 	# Image references point at files that exist.
 	var checked := 0
@@ -3544,6 +3547,58 @@ func test_mary_dialogue() -> void:
 		final_presses += 1
 	check_eq(RunState.screen, "map", "the final call plays through to the tower")
 	dlg.queue_free()
+
+	# The Russian voice: absent from the compendium and the picker until heard,
+	# then present in both, in development and coming early 2027.
+	SaveManager.erase_all()
+	var russian := {}
+	for p in Narrative.PATRONS:
+		if p["id"] == "russian":
+			russian = p
+	check(not russian.is_empty(), "the Russian patron is in the data")
+	var comp: Control = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+	add_child(comp)
+	var ids := []
+	for e in comp._entries:
+		ids.append(String(e["id"]))
+	check(not ids.has("russian"), "before the call, the compendium has no entry for him")
+	comp.queue_free()
+	var picker_r: Control = load("res://scenes/screens/patron_select_screen.tscn").instantiate()
+	add_child(picker_r)
+	check_eq(picker_r._grid.get_child_count(), 6, "nor does the picker show a card for him")
+	picker_r.queue_free()
+	RunState.new_run()
+	RunState.patron = "marie"
+	RunState.set_screen("marie-final")
+	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	for i in Narrative.MARIE_FINAL.size():
+		if String(Narrative.MARIE_FINAL[i].get("speaker", "")) == "glitch":
+			dlg._index = i
+	dlg._render()
+	check(SaveManager.is_patron_revealed("russian"), "hearing the stranger reveals him")
+	dlg.queue_free()
+	await get_tree().process_frame
+	comp = load("res://scenes/screens/compendium_screen.tscn").instantiate()
+	add_child(comp)
+	ids = []
+	for e in comp._entries:
+		ids.append(String(e["id"]))
+	check(ids.has("russian"), "then the compendium has his entry")
+	check(comp._entry_unlocked(russian), "readable, not a silhouette")
+	check(SaveManager._compendium_entry_visible(russian), "and counts as new content")
+	comp.queue_free()
+	picker_r = load("res://scenes/screens/patron_select_screen.tscn").instantiate()
+	add_child(picker_r)
+	check_eq(picker_r._grid.get_child_count(), 7, "and the picker shows his card")
+	var card_texts := []
+	for l in picker_r._grid.get_child(2).find_children("*", "Label", true, false):
+		card_texts.append((l as Label).text)
+	check(card_texts.has("In development\nComing early 2027"), "marked in development, coming early 2027")
+	check(not picker_r._is_playable(russian), "and not selectable")
+	picker_r.queue_free()
+	await get_tree().process_frame
+	SaveManager.erase_all()
 
 	# The call is a two-way video link: whoever speaks has the live feed.
 	RunState.set_screen("marie-greeting")

@@ -804,6 +804,12 @@ func _call_content(beat: Dictionary) -> void:
 	if speaker == "glitch":
 		_set_speaker("glitch")
 		_content.add_child(_speech_bubble(text, "left"))
+		# Hearing the stranger is what makes him a patron the player knows of:
+		# the compendium gains his entry and the picker his card.
+		var revealed := String(beat.get("reveals", ""))
+		if revealed != "" and not SaveManager.is_patron_revealed(revealed):
+			SaveManager.reveal_patron(revealed)
+			SaveManager.mark_dirty()
 		return
 
 	# The player speaks from a comic bubble whose tail points down at their own
