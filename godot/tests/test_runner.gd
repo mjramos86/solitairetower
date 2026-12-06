@@ -2792,6 +2792,23 @@ func test_localization() -> void:
 	Locale.set_language("es")
 	check_eq(Locale.tf("Floor %d of %d", [3, 10]), "Piso 3 de 10", "tf() formats in Spanish too")
 
+	# Every line, reply and question in Mary Stuart's scenes has a translation in
+	# each language. The stranger's Russian is the one line meant to stay as is.
+	var marie_lines := []
+	for scene in [Narrative.MARIE_GREETING, Narrative.MARIE_CHECKIN_INTRO,
+			Narrative.MARIE_CHECKIN_TOPICS, Narrative.MARIE_DIALOGUE3_INTRO,
+			Narrative.MARIE_DIALOGUE3_TOPICS, Narrative.MARIE_FINAL,
+			Narrative.MARIE_VICTORY, Narrative.MARIE_DEFEAT]:
+		_collect_dialogue_text(scene, marie_lines)
+	check(marie_lines.size() > 100, "Mary's scenes yield their lines (%d)" % marie_lines.size())
+	for code in maps:
+		var untranslated := 0
+		for line in marie_lines:
+			if not (maps[code] as Dictionary).has(line):
+				untranslated += 1
+				print("    untranslated in %s: %s" % [code.to_upper(), String(line).substr(0, 60)])
+		check_eq(untranslated, 0, "every line of Mary's scenes is translated in %s" % code.to_upper())
+
 	# An unsupported code falls back to English rather than erroring.
 	Locale.set_language("xx")
 	check_eq(Locale.lang, "en", "an unknown language code falls back to English")
@@ -3637,3 +3654,29 @@ func test_mary_dialogue() -> void:
 
 	RunState.new_run()
 	SaveManager.erase_all()
+
+
+## Gathers the words a player reads in a dialogue scene (beat text, replies,
+## topic questions), skipping lines with no Latin letters (the Russian glitch,
+## a bare "...") which are shown as written in every language.
+func _collect_dialogue_text(v, out: Array) -> void:
+	if v is Array:
+		for x in v:
+			_collect_dialogue_text(x, out)
+	elif v is Dictionary:
+		for k in ["text", "question"]:
+			if v.has(k):
+				_add_dialogue_line(String(v[k]), out)
+		for x in v.get("choices", []):
+			_add_dialogue_line(String(x), out)
+		for k in ["beats", "responses", "lines"]:
+			if v.has(k):
+				_collect_dialogue_text(v[k], out)
+	elif v is String:
+		_add_dialogue_line(v, out)
+
+
+func _add_dialogue_line(s: String, out: Array) -> void:
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	if latin.search(s) != null and not s in out:
+		out.append(s)
