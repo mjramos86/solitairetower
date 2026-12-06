@@ -525,6 +525,9 @@ func compendium_signature() -> Array:
 		var id := String(entry["id"])
 		if _compendium_entry_visible(entry):
 			keys.append("entry:" + id)
+		for suspect in entry.get("suspects", []):
+			if bool(profile.get(String(suspect["heard"]), false)):
+				keys.append("suspect:" + String(suspect["id"]))
 		if entry.has("lore"):
 			if has_seen("unlocked_connections", id):
 				keys.append("conn:" + id)

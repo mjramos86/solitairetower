@@ -1885,7 +1885,7 @@ func test_narrative() -> void:
 
 	# Content survived extraction intact.
 	check_eq(Narrative.PATRONS.size(), 7, "seven patrons")
-	check_eq(Narrative.LORE.size(), 2, "two lore entries: the Cult and Elizabeth I")
+	check_eq(Narrative.LORE.size(), 1, "one lore entry")
 	check_eq(Narrative.DEE_DIALOGUE.size(), 38, "intro has 38 beats")
 	check_eq(Narrative.DEE_FINAL.size(), 7, "final interlude has 7 beats")
 	check_eq(Narrative.DEE_CHECKIN_TOPICS.size(), 4, "checkin offers 4 topics")
@@ -2139,58 +2139,48 @@ func test_compendium_features() -> void:
 	check(fr_page.contains(String(Locale._FR.MAP[String(Narrative.MARIE_CHECKIN_TOPICS[0]["question"])])),
 		"a topic question is shown in French")
 
-	# ── Elizabeth I: history, her links, and what the patrons say of her ──
+	# ── The Cult's suspected members, and where the suspicion was voiced ──
 	SaveManager.erase_all()
 	var page_of := func(id: String) -> String:
 		var s: Control = load("res://scenes/screens/compendium_screen.tscn").instantiate()
 		add_child(s)
-		var found := false
 		for i in s._entries.size():
 			if String(s._entries[i]["id"]) == id:
 				s._selected = i
-				found = true
+		s._refresh()
 		var all := ""
-		if found:
-			s._refresh()
-			for l in s.find_children("*", "Label", true, false):
-				var live := true
-				var n: Node = l
-				while n != null and n != s:
-					live = live and not n.is_queued_for_deletion()
-					n = n.get_parent()
-				if live:
-					all += (l as Label).text + "\n"
+		for l in s.find_children("*", "Label", true, false):
+			var live := true
+			var n: Node = l
+			while n != null and n != s:
+				live = live and not n.is_queued_for_deletion()
+				n = n.get_parent()
+			if live:
+				all += (l as Label).text + "\n"
 		s.free()
 		return all
-	var eliz: String = page_of.call("elizabeth")
-	check(eliz.contains("Elizabeth I"), "a fresh save lists Elizabeth I")
-	check(eliz.contains("7 September 1533"), "her entry tells her life")
-	check(eliz.contains("Elizabeth and John Dee"), "her link to Dee is shown from the start")
-	check(eliz.contains("Mentioned in Transmissions"), "she has a transmissions section")
-	check(eliz.contains("Dee: My name is John Dee. Advisor and astrologer of Queen Elizabeth the First."),
-		"Dee's first-contact line about her is logged")
-	check(not eliz.contains("Mary Stuart") and not eliz.contains("Queen of Scots"),
-		"nothing on her page names Mary Stuart before the game reveals her")
+	var cult: String = page_of.call("cult")
+	check(cult.contains("Suspected Members"), "the Cult's page lists suspected members")
+	check(cult.contains("No member of the Cult has been named yet."), "none before any suspicion is heard")
+	check(not cult.contains("Elizabeth"), "Elizabeth is not named before Mary voices it")
+	check(not SaveManager.compendium_signature().has("suspect:elizabeth"), "no suspect badge yet")
 
 	SaveManager.mark_seen("unlocked_connections", "johndee")  # reveals Mary
-	eliz = page_of.call("elizabeth")
-	check(eliz.contains("Elizabeth and Mary Stuart"), "her link to Mary appears once Mary is revealed")
-	check(eliz.contains("never met"), "and tells their story")
-	check(not eliz.contains("Mary Stuart — "), "no Mary transmission before it is reached")
-
-	SaveManager.profile["marie_checkin_done"] = true
 	SaveManager.profile["marie_dialogue3_done"] = true
-	for id in ["execution", "cult"]:
-		SaveManager.mark_seen("seen_marie_topics", id)
 	SaveManager.mark_seen("seen_marie3_topics", "occult")
-	eliz = page_of.call("elizabeth")
-	check(eliz.contains("Why will you be executed?"), "Mary's answer about her execution is logged")
-	check(not eliz.contains("What do you know about the Cult of Patience?"),
-		"a topic that is not about Elizabeth stays out")
-	check(eliz.contains("Mary: If the Cult already existed in my time"), "Mary's theory is logged")
-	check(not eliz.contains("Halfway down, and still alive"), "the small talk before it is not")
-	check(eliz.contains("Why would Elizabeth turn to the occult?"), "an asked topic about her is logged")
-	check(not eliz.contains("What will you do if Elizabeth is part of it?"), "an unasked one is not")
+	check(SaveManager.compendium_signature().has("suspect:elizabeth"),
+		"a newly named suspect badges the compendium")
+	cult = page_of.call("cult")
+	check(cult.contains("•  Elizabeth I"), "Elizabeth I joins the list once Mary has named her")
+	check(cult.contains("Mary Stuart believes her cousin would lead the Cult."), "with who suspects her")
+	check(not cult.contains("No member of the Cult has been named yet."), "the empty line goes")
+	check(cult.contains("Mary Stuart — More Than Halfway"), "the transmission is logged under the list")
+	check(cult.contains("Mary: Do not mistake a delay for a pardon."), "from Mary announcing her theory")
+	check(cult.contains("Mary: If the Cult already existed in my time"), "through the theory itself")
+	check(not cult.contains("Halfway down, and still alive"), "but not the small talk before it")
+	check(cult.contains("Why would Elizabeth turn to the occult?"), "an asked question about her is logged")
+	check(not cult.contains("What will you do if Elizabeth is part of it?"), "an unasked one is not")
+	check(cult.contains("The Digitization Strategy"), "the Cult's own sections are still there")
 
 	SaveManager.erase_all()
 

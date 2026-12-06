@@ -4,7 +4,7 @@ extends SceneTree
 ## has no French translation (the reference map), as JSON.
 ## Run: godot --headless --path godot --script res://tests/find_untranslated.gd
 
-const SKIP_KEYS := ["id", "img", "speaker", "effect", "icon", "reveals", "portrait", "mode", "type", "gtype", "key", "art", "next", "sfx"]
+const SKIP_KEYS := ["id", "img", "speaker", "effect", "icon", "reveals", "portrait", "mode", "type", "gtype", "key", "art", "next", "sfx", "heard"]
 const FR := preload("res://scripts/data/translations_fr.gd")
 
 var found := []
