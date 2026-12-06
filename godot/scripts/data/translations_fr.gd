@@ -107,7 +107,7 @@ const MAP := {
 	"Player": "Joueur",
 	"Lives": "Vies",
 	"🏆 HIGH SCORES": "🏆 MEILLEURS SCORES",
-	"Time Patron": "Mécène Temporel",
+	"Time Patron": "Mécène du temps",
 	"Time Credits": "Crédits Temporels",
 	"Time Energy": "Énergie Temporelle",
 	"🎒 Inventory": "🎒 Inventaire",
@@ -287,7 +287,7 @@ const MAP := {
 	# ══════════════════════════════════════════════════════════════════════════
 	#  Patron select
 	# ══════════════════════════════════════════════════════════════════════════
-	"Choose Your Time Patron": "Choisissez votre Mécène du Temps",
+	"Choose Your Time Patron": "Choisissez votre Mécène du temps",
 	"An ally for this descent, lending their nature to the wares you can purchase along the way.": "Un allié pour cette descente, prêtant sa nature aux objets que vous pourrez acheter en chemin.",
 	"Select John Dee to begin your descent.": "Choisissez John Dee pour commencer votre descente.",
 	"🔒": "🔒",
@@ -296,7 +296,7 @@ const MAP := {
 	#  Cardback select
 	# ══════════════════════════════════════════════════════════════════════════
 	"Choose Your Cardback": "Choisissez votre dos de carte",
-	"Locked designs are revealed by uncovering a Time Patron's connection to Solitaire in the Compendium.": "Les modèles verrouillés se révèlent en découvrant, dans le Compendium, le lien d’un Mécène du Temps avec le Solitaire.",
+	"Locked designs are revealed by uncovering a Time Patron's connection to Solitaire in the Compendium.": "Les modèles verrouillés se révèlent en découvrant, dans le Compendium, le lien d’un Mécène du temps avec le Solitaire.",
 	"← Back to Tower": "← Retour à la Tour",
 
 	# ══════════════════════════════════════════════════════════════════════════
@@ -324,12 +324,12 @@ const MAP := {
 	"No connections to the historical record have been uncovered yet.": "Aucun lien avec les archives historiques n’a encore été découvert.",
 	"UNCOVER (%d ⚡)": "RÉVÉLER (%d ⚡)",
 	"You: ": "Vous : ",
-	"⚙ This Time Patron is still in development and cannot yet be selected.": "⚙ Ce Mécène du Temps est encore en développement et ne peut pas encore être choisi.",
+	"⚙ This Time Patron is still in development and cannot yet be selected.": "⚙ Ce Mécène du temps est encore en développement et ne peut pas encore être choisi.",
 	"Unknown Patron": "Mécène inconnu",
 	"You": "Vous",
 	"Strategy": "Stratégie",
 	"Connection to Solitaire": "Lien avec le Solitaire",
-	"This Time Patron has not yet revealed themselves to you.": "Ce Mécène du Temps ne s’est pas encore révélé à vous.",
+	"This Time Patron has not yet revealed themselves to you.": "Ce Mécène du temps ne s’est pas encore révélé à vous.",
 	"The First Contact": "Le premier contact",
 	"A Moment's Respite": "Un moment de répit",
 	"More Than Halfway": "Plus de la moitié",
@@ -376,7 +376,7 @@ const MAP := {
 	#  Compendium — headings
 	# ══════════════════════════════════════════════════════════════════════════
 	"Compendium": "Compendium",
-	"Time Patrons": "Mécènes du Temps",
+	"Time Patrons": "Mécènes du temps",
 	"Adversaries": "Adversaires",
 	"Connections": "Connexions",
 	"Recorded Transmissions": "Transmissions enregistrées",
@@ -413,7 +413,7 @@ const MAP := {
 	"Her son James VI later united the crowns of Scotland and England as James I, making Mary, in a sense, the ancestress of the joint British monarchy; a final ironic twist to a reign defined by intrigue, religious conflict, and tragedy.": "Son fils Jacques VI réunit plus tard les couronnes d’Écosse et d’Angleterre sous le nom de Jacques Ier, faisant de Mary, en un sens, l’ancêtre de la monarchie britannique unifiée ; une dernière ironie pour un règne marqué par l’intrigue, le conflit religieux et la tragédie.",
 
 	"The Cult of Patience is an organization whose origins date back at least to the 17th century, perhaps further. Its members share one core conviction: the Sacred Shuffle exists, it is attainable, and whoever possesses it possesses time itself.": "Le Culte de la Patience est une organisation dont les origines remontent au moins au XVIIe siècle, peut-être plus loin. Ses membres partagent une conviction centrale : l'Arrangement Sacré existe, il est atteignable, et quiconque le possède possède le temps lui-même.",
-	"Unlike the Time Patrons, who guard the secret out of caution and respect, the Cult wants it for domination. They do not seek to understand Solitaire, they seek to exploit it.": "Contrairement aux Mécènes du Temps, qui gardent le secret par prudence et par respect, le Culte le convoite pour dominer. Ils ne cherchent pas à comprendre le Solitaire, ils cherchent à l’exploiter.",
+	"Unlike the Time Patrons, who guard the secret out of caution and respect, the Cult wants it for domination. They do not seek to understand Solitaire, they seek to exploit it.": "Contrairement aux Mécènes du temps, qui gardent le secret par prudence et par respect, le Culte le convoite pour dominer. Ils ne cherchent pas à comprendre le Solitaire, ils cherchent à l’exploiter.",
 	"The digitization of Solitaire in the 1990s was seen by the Cult as a historic windfall. For the first time, millions of games could be played simultaneously, by ordinary people, unaware of what they were searching for.": "La numérisation du Solitaire dans les années 1990 fut perçue par le Culte comme une aubaine historique. Pour la première fois, des millions de parties pouvaient être jouées simultanément, par des gens ordinaires, ignorant ce qu’ils cherchaient.",
 	"Their current plan is brutally simple: seize a building, an office tower, a building full of office workers, and force its occupants to play Solitaire continuously, around the clock. By the sheer law of large numbers, the Sacred Shuffle will eventually appear on one of the screens.": "Leur plan actuel est d’une simplicité brutale : s’emparer d’un immeuble, une tour de bureaux, un bâtiment plein d’employés, et forcer ses occupants à jouer au Solitaire sans relâche, jour et nuit. Par la seule loi des grands nombres, l'Arrangement Sacré finira par apparaître sur l’un des écrans.",
 
@@ -428,7 +428,7 @@ const MAP := {
 	#  Dialogue — victory
 	# ══════════════════════════════════════════════════════════════════════════
 	"You have shown why you were chosen by the Sacred Shuffle. I am afraid, though, this journey is only beginning.": "Vous avez montré pourquoi l'Arrangement Sacré vous a choisi. Je crains toutefois que ce périple ne fasse que commencer.",
-	"Our victory over the Cult of Doom will only be complete when all Time Patrons are revealed.": "Notre victoire sur le Culte de la Perdition ne sera complète que lorsque tous les Mécènes Temporels seront révélés.",
+	"Our victory over the Cult of Doom will only be complete when all Time Patrons are revealed.": "Notre victoire sur le Culte de la Perdition ne sera complète que lorsque tous les Mécènes du temps seront révélés.",
 	"Alright, reset time!": "D’accord, réinitialisons le temps !",
 	"I just want to go home.": "Je veux juste rentrer chez moi.",
 	"That is the spirit!": "Voilà l’état d’esprit !",
@@ -463,11 +463,11 @@ const MAP := {
 	"While it did become a game of patience for the impatient, it’s roots lie in divination. You could say I have a passion for ciphers, secret languages, the mathematical codes that rule the cosmos.": "S’il est bien devenu un jeu de patience pour les impatients, ses racines sont dans la divination. On pourrait dire que j’ai une passion pour les chiffres, les langues secrètes, les codes mathématiques qui régissent le cosmos.",
 	"As I came to understand the power of a deck of cards, I managed to establish connections through time with other souls who became aware of the existence of the Sacred Shuffle, and shared my concern about the Cult of Doom.": "À mesure que je comprenais le pouvoir d’un jeu de cartes, je parvins à établir des liens à travers le temps avec d’autres âmes conscientes de l’existence de l'Arrangement Sacré, et qui partageaient mon inquiétude quant au Culte de la Perdition.",
 	"Like a group of super good guys.": "Comme une bande de super gentils.",
-	"Good? Don’t fool yourself into thinking I operate in the name of good, or that any other of the Time Patrons have good intentions. We each have our own incentives.": "Gentils ? Ne vous méprenez pas en croyant que j’agis au nom du bien, ni qu’aucun autre Mécène Temporel ait de bonnes intentions. Chacun a ses propres motivations.",
+	"Good? Don’t fool yourself into thinking I operate in the name of good, or that any other of the Time Patrons have good intentions. We each have our own incentives.": "Gentils ? Ne vous méprenez pas en croyant que j’agis au nom du bien, ni qu’aucun autre Mécène du temps ait de bonnes intentions. Chacun a ses propres motivations.",
 	"Like what?": "Comme quoi ?",
 	"Wealth, power and stature.": "Richesse, pouvoir et prestige.",
 	"…": "…",
-	"The only difference between the Time Patrons and the Cult of Doom is that we accept time and change, and rather achieve wealth, power and stature by the natural order of things.": "La seule différence entre les Mécènes Temporels et le Culte de la Perdition, c’est que nous acceptons le temps et le changement, et que nous préférons obtenir richesse, pouvoir et prestige selon l’ordre naturel des choses.",
+	"The only difference between the Time Patrons and the Cult of Doom is that we accept time and change, and rather achieve wealth, power and stature by the natural order of things.": "La seule différence entre les Mécènes du temps et le Culte de la Perdition, c’est que nous acceptons le temps et le changement, et que nous préférons obtenir richesse, pouvoir et prestige selon l’ordre naturel des choses.",
 	"And by NOT destroying human civilization as we know it.": "Et en NE détruisant PAS la civilisation humaine telle que nous la connaissons.",
 	"You can trust that, but don’t trust anybody.": "Ça, vous pouvez le croire, mais ne faites confiance à personne.",
 	"You are destined to play the Sacred Shuffle.": "Vous êtes destiné à jouer l'Arrangement Sacré.",
@@ -495,8 +495,8 @@ const MAP := {
 	"I don’t think The Cult of Doom brought any water bottles.": "Je ne crois pas que le Culte de la Perdition ait apporté des bouteilles d’eau.",
 	"Oh, I wasn’t talking to you.": "Oh, je ne vous parlais pas à vous.",
 	"Huh?": "Hein ?",
-	"Never mind. Do you have any other questions? The other Time Patrons might not be as helpful as I.": "Peu importe. Avez-vous d’autres questions ? Les autres Mécènes Temporels ne seront peut-être pas aussi obligeants que moi.",
-	"You keep mentioning other Time Patrons…": "Vous ne cessez de mentionner d’autres Mécènes Temporels…",
+	"Never mind. Do you have any other questions? The other Time Patrons might not be as helpful as I.": "Peu importe. Avez-vous d’autres questions ? Les autres Mécènes du temps ne seront peut-être pas aussi obligeants que moi.",
+	"You keep mentioning other Time Patrons…": "Vous ne cessez de mentionner d’autres Mécènes du temps…",
 	"Who are they?": "Qui sont-ils ?",
 	"What is their connection to Solitaire?": "Quel est leur lien avec le Solitaire ?",
 	"When will I meet them?": "Quand les rencontrerai-je ?",
@@ -518,7 +518,7 @@ const MAP := {
 	"That’s encouraging.": "C’est encourageant.",
 	"You have to contact them.": "Vous devez les contacter.",
 	"How?": "Comment ?",
-	"You need to generate Time Energy, but also you need to weave the threads of time, find the connections between the Time Patrons. Even I do not know all their identities. There is one from my time...": "Vous devez générer de l’Énergie Temporel, mais aussi tisser les fils du temps, trouver les connexions entre les Mécènes Temporels. Même moi, je ne connais pas toutes leurs identités. Il y en a une de mon époque…",
+	"You need to generate Time Energy, but also you need to weave the threads of time, find the connections between the Time Patrons. Even I do not know all their identities. There is one from my time...": "Vous devez générer de l’Énergie Temporel, mais aussi tisser les fils du temps, trouver les connexions entre les Mécènes du temps. Même moi, je ne connais pas toutes leurs identités. Il y en a une de mon époque…",
 	"Who?": "Qui ?",
 	"Mary Stuart, Queen of the Scots.": "Mary Stuart, reine des Écossais.",
 	"Don’t they teach history in your time? Never mind. Just remember her name.": "N’enseigne-t-on pas l’histoire à votre époque ? Peu importe. Retenez seulement son nom.",
@@ -695,16 +695,16 @@ const MAP := {
 	"Earned on the Board": "Gagné sur le plateau",
 	"WALSINGHAM'S LEDGER — the stock, next card first:": "REGISTRE DE WALSINGHAM — la pioche, prochaine carte d'abord :",
 	"📞  Incoming Transmission -- Mary Stuart": "📞  Transmission entrante -- Mary Stuart",
-	"Select a Time Patron to begin your descent.": "Choisissez un Mécène du Temps pour commencer votre descente.",
+	"Select a Time Patron to begin your descent.": "Choisissez un Mécène du temps pour commencer votre descente.",
 	"YOU": "VOUS",
 	"📞  Incoming Transmission -- ???": "📞  Transmission entrante -- ???",
 	"Dee's Cabinet of Curiosities": "Le Cabinet de curiosités de Dee",
 	"The Fotheringhay Hoard": "Le Trésor de Fotheringhay",
-	"Unknown Russian Time Patron": "Mécène du Temps russe inconnu",
+	"Unknown Russian Time Patron": "Mécène du temps russe inconnu",
 	"Coming early 2027": "Disponible début 2027",
 	"During Mary Stuart's final transmission, on the eve of her execution, another voice broke into the line. Her image dissolved into static, and a stranger spoke:": "Pendant la dernière transmission de Mary Stuart, à la veille de son exécution, une autre voix a percé la ligne. Son image s'est dissoute dans la neige, et un inconnu a parlé :",
 	"The words were Russian. Then the line cleared, and Mary was gone back to her candle. Neither she nor Lord Dee could say who the voice belonged to, or from which century it called.": "C'était du russe. Puis la ligne s'est éclaircie, et Mary est retournée à sa bougie. Ni elle ni Lord Dee n'ont su dire à qui appartenait cette voix, ni de quel siècle elle appelait.",
-	"Somewhere in Russia, a Time Patron is waiting to be found.": "Quelque part en Russie, un Mécène du Temps attend d'être trouvé.",
+	"Somewhere in Russia, a Time Patron is waiting to be found.": "Quelque part en Russie, un Mécène du temps attend d'être trouvé.",
 
 	# ══════════════════════════════════════════════════════════════════════════
 	#  Mary Stuart — greeting, check-ins, final call, victory, defeat
@@ -804,7 +804,7 @@ const MAP := {
 	"We will speak again.": "Nous nous reparlerons.",
 	"Thank you.": "Merci.",
 	"Enough. You did not descend this far to comfort a dying woman.": "Assez. Vous n’êtes pas descendu si bas pour consoler une mourante.",
-	"Do you know who the next Time Patron will be?": "Savez-vous qui sera le prochain Mécène du Temps ?",
+	"Do you know who the next Time Patron will be?": "Savez-vous qui sera le prochain Mécène du temps ?",
 	"I have no idea. Lord Dee tells me what I need to know, and never a word more.": "Aucune idée. Lord Dee me dit ce que j’ai besoin de savoir, et jamais un mot de plus.",
 	"Did you hear that? It sounded Russian.": "Vous avez entendu ? On aurait dit du russe.",
 	"Then your next patron will be found in Russia.": "Alors votre prochain mécène se trouve en Russie.",
