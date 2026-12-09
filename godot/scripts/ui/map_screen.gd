@@ -53,6 +53,7 @@ func _ready() -> void:
 	_build_version_label()
 
 	_tower.game_chosen.connect(func(type, floor_index): RunState.start_game(type, floor_index))
+	_tower.secret_chosen.connect(func(): RunState.start_secret_floor())
 
 	# Show local + online combined: seed with anything already fetched, then pull
 	# the latest and push up any local scores that never synced.

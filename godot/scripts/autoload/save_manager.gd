@@ -84,6 +84,12 @@ static func default_profile() -> Dictionary:
 		"marie_dialogue3_done": false,
 		"seen_marie3_topics": [],
 		"marie_final_done": false,
+		# Leo Tolstoy's secret floor: met = his first call has played (reveals
+		# his card back and compendium entry); unlocked = his challenge was won
+		# (he becomes a playable patron); calls = how many times he has called.
+		"tolstoy_met": false,
+		"tolstoy_unlocked": false,
+		"tolstoy_calls": 0,
 		"seen_compendium": [],
 		"revealed_patrons": [],
 		"music_volume": 0.7,
@@ -460,7 +466,30 @@ func is_patron_revealed(id: String) -> bool:
 	# call skipped before his line came up.
 	if id == "russian":
 		return bool(profile.get("marie_final_done", false))
+	if id == "tolstoy":
+		return bool(profile.get("tolstoy_met", false))
 	return false
+
+
+## Whether a patron entry is shown at all (compendium, patron picker). Hidden
+## when a later patron that replaces it has been revealed, and, for entries
+## flagged appears_when_revealed, until the patron is revealed.
+func patron_listed(entry: Dictionary) -> bool:
+	var sup := String(entry.get("superseded_by", ""))
+	if not sup.is_empty() and is_patron_revealed(sup):
+		return false
+	if bool(entry.get("appears_when_revealed", false)):
+		return is_patron_revealed(String(entry["id"]))
+	return true
+
+
+## Whether a patron can be chosen for a run: statically unlocked, or unlocked by
+## a profile flag (Tolstoy, once his challenge is won).
+func is_patron_unlocked(entry: Dictionary) -> bool:
+	if bool(entry.get("unlocked", false)):
+		return true
+	var flag := String(entry.get("unlock_flag", ""))
+	return not flag.is_empty() and bool(profile.get(flag, false))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -470,6 +499,8 @@ func is_patron_revealed(id: String) -> bool:
 ## A patron/lore entry is visible when it is flagged unlocked or revealed —
 ## the same test the compendium screen uses to decide silhouette vs. full entry.
 func _compendium_entry_visible(entry: Dictionary) -> bool:
+	if not patron_listed(entry):
+		return false
 	if bool(entry.get("hidden_until_revealed", false)) or bool(entry.get("appears_when_revealed", false)):
 		return is_patron_revealed(String(entry["id"]))
 	if bool(entry.get("unlocked", false)) or bool(entry.get("revealed", false)):

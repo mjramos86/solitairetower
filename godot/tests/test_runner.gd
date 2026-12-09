@@ -76,6 +76,8 @@ func _ready() -> void:
 	await test_dialog_and_ledger_localization()
 	test_stock_counter_and_stuck()
 	test_affordable_unlocks()
+	test_russian_solitaire()
+	test_tolstoy_secret_floor()
 
 	# Hand the developer's own language back before quitting.
 	Locale.set_language(player_language)
@@ -1884,7 +1886,7 @@ func test_narrative() -> void:
 	SaveManager.erase_all()
 
 	# Content survived extraction intact.
-	check_eq(Narrative.PATRONS.size(), 7, "seven patrons")
+	check_eq(Narrative.PATRONS.size(), 8, "eight patrons")
 	check_eq(Narrative.LORE.size(), 1, "one lore entry")
 	check_eq(Narrative.DEE_DIALOGUE.size(), 38, "intro has 38 beats")
 	check_eq(Narrative.DEE_FINAL.size(), 7, "final interlude has 7 beats")
@@ -3807,3 +3809,241 @@ func _add_dialogue_line(s: String, out: Array) -> void:
 	var latin := RegEx.create_from_string("[A-Za-z]")
 	if latin.search(s) != null and not s in out:
 		out.append(s)
+
+
+## Russian Solitaire: the deal, the one-suit building rule, the dispatch and the
+## fact that it is never a regular floor choice.
+func test_russian_solitaire() -> void:
+	suite("russian solitaire")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1869
+	var gs := Rules.init_game("russian", 4, false, rng)
+	check_eq(String(gs["type"]), "russian", "the deal is a Russian game")
+	var sizes := []
+	var down := []
+	var total := 0
+	for col in gs["tableau"]:
+		sizes.append((col as Array).size())
+		total += (col as Array).size()
+		var d := 0
+		for card in col:
+			if not bool(card["face_up"]):
+				d += 1
+		down.append(d)
+		check(bool((col as Array).back()["face_up"]), "every column ends face up")
+	check_eq(sizes, [1, 6, 7, 8, 9, 10, 11], "columns hold 1, then 6 to 11 cards")
+	check_eq(down, [0, 1, 2, 3, 4, 5, 6], "column c hides c cards")
+	check_eq(total, 52, "the whole deck is on the table")
+	check(not gs.has("stock") or (gs["stock"] as Array).is_empty(), "there is no stock")
+
+	var S := Cards.Suit
+	var six_h := Cards.make_card(S.HEARTS, 6, true)
+	check(Rules.russian_can_tableau([six_h], [Cards.make_card(S.HEARTS, 7, true)]),
+		"a Six of Hearts goes on the Seven of Hearts")
+	check(not Rules.russian_can_tableau([six_h], [Cards.make_card(S.DIAMONDS, 7, true)]),
+		"not on another red Seven")
+	check(not Rules.russian_can_tableau([six_h], [Cards.make_card(S.SPADES, 7, true)]),
+		"nor on a black one")
+	check(not Rules.russian_can_tableau([six_h], [Cards.make_card(S.HEARTS, 8, true)]),
+		"nor two ranks up")
+	check(not Rules.russian_can_tableau([six_h], [Cards.make_card(S.HEARTS, 7, false)]),
+		"nor on a face-down card")
+	check(Rules.russian_can_tableau([Cards.make_card(S.CLUBS, 13, true)], []),
+		"a King opens an empty column")
+	check(not Rules.russian_can_tableau([Cards.make_card(S.CLUBS, 12, true)], []),
+		"a Queen does not")
+	# The rest of the moving pile is never checked: it can be in any order.
+	check(Rules.russian_can_tableau([six_h, Cards.make_card(S.SPADES, 2, true),
+		Cards.make_card(S.CLUBS, 11, true)], [Cards.make_card(S.HEARTS, 7, true)]),
+		"whatever lies on the moving card goes with it")
+
+	var hints := Hints.find(gs, true)
+	for h in hints:
+		check(not h.is_empty(), "a Russian hint is a real move")
+	var won := gs.duplicate(true)
+	won["tableau"] = [[], [], [], [], [], [], []]
+	won["foundations"] = []
+	for suit in 4:
+		var pile := []
+		for rank in range(1, 14):
+			pile.append(Cards.make_card(suit, rank, true))
+		won["foundations"].append(pile)
+	check(Rules.is_won(won), "four full foundations win")
+	check(not Rules.is_won(gs), "a fresh deal is not won")
+
+	check(not GameData.TYPES.has("russian"), "Russian is never a regular floor choice")
+	check_eq(GameData.boss_type("tolstoy"), "russian", "Tolstoy's runs end on his game")
+	check_eq(GameData.boss_type("johndee"), "freecell", "everyone else's on FreeCell")
+	check_eq(GameData.boss_type("marie"), "freecell", "Mary's too")
+	check(Coach.how_to_play("russian") != "", "the coach can brief Russian")
+	check(ItemEffects.usable_in("reveal-all", "russian"), "Reveal All works on Russian")
+
+
+## Leo Tolstoy's secret floor, from the call that opens it to his challenge won
+## or lost, and what each leaves behind on the profile.
+func test_tolstoy_secret_floor() -> void:
+	suite("tolstoy secret floor")
+	SaveManager.erase_all()
+	var tolstoy: Dictionary = {}
+	var stranger: Dictionary = {}
+	for p in Narrative.PATRONS:
+		if String(p["id"]) == "tolstoy":
+			tolstoy = p
+		elif String(p["id"]) == "russian":
+			stranger = p
+	check(not tolstoy.is_empty(), "Tolstoy is a patron")
+	check(not SaveManager.patron_listed(tolstoy), "unseen until his call")
+	check(not SaveManager.is_patron_unlocked(tolstoy), "and not playable")
+	check(not SaveManager.is_patron_revealed("tolstoy"), "his card back stays locked")
+
+	# A floor 10 or 9 that costs a life earns no call.
+	RunState.new_run()
+	RunState.start_game("klondike", 0)
+	RunState.next_floor()
+	RunState.lives = GameData.STARTING_LIVES - 1
+	RunState.start_game("klondike", 1)
+	RunState.next_floor()
+	check(RunState.screen != "tolstoy-call", "a life lost on floor 10 or 9 earns no call")
+	check(not RunState.secret_offer, "and opens no path")
+
+	# Floors 10 and 9 flawless: he calls.
+	RunState.new_run()
+	RunState.start_game("klondike", 0)
+	RunState.next_floor()
+	check_eq(RunState.floor_index, 1, "floor 10 cleared")
+	RunState.start_game("klondike", 1)
+	RunState.next_floor()
+	check_eq(RunState.screen, "tolstoy-call", "a flawless floor 9 brings Tolstoy's call")
+	check(RunState.secret_offer, "and opens his path")
+	check(SaveManager.is_patron_revealed("tolstoy"), "the call reveals him")
+	check(SaveManager.patron_listed(tolstoy), "his entry is listed")
+	check(not SaveManager.patron_listed(stranger), "the unnamed Russian voice gives way to him")
+	check(not SaveManager.is_patron_unlocked(tolstoy), "but he is not playable yet")
+	var cb_unlocked := false
+	for cb in GameData.CARDBACKS:
+		if String(cb["id"]) == "tolstoy":
+			cb_unlocked = SaveManager.is_patron_revealed(String(cb["requires_reveal"]))
+	check(cb_unlocked, "his portrait card back is unlocked")
+	check(AssetPaths.CARDBACKS.has("tolstoy") and ResourceLoader.exists(AssetPaths.CARDBACKS["tolstoy"]),
+		"and its art exists")
+	check(ResourceLoader.exists(AssetPaths.PATRONS["tolstoy"]), "so does his portrait")
+
+	var dlg: Control = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	check_eq(dlg._patron, "tolstoy", "the call window is his")
+	check_eq(dlg._beats, Narrative.TOLSTOY_FIRST_CALL, "his first call is the long one")
+	dlg._finish()
+	dlg.queue_free()
+	check_eq(RunState.screen, "map", "the call ends on the map")
+	check_eq(RunState.floor_index, 2, "at floor 8")
+
+	# The map draws his path and its single button.
+	var map: Control = load("res://scripts/ui/tower_map.gd").new()
+	map.size = Vector2(800, 1000)
+	add_child(map)
+	var secret_button := map.find_child("SecretOption", true, false) as Button
+	check(secret_button != null, "the map offers the detour")
+	if secret_button != null:
+		check(secret_button.text.contains(Locale.t("Russian Solitaire")), "a single Russian Solitaire choice")
+	map.queue_free()
+
+	# Losing a life at his table keeps the path open; leaving changes nothing below.
+	var floor_choice: Dictionary = RunState.choices[2]
+	check(RunState.start_secret_floor(), "the detour can be taken")
+	check(RunState.secret_floor, "the game is his challenge")
+	check_eq(RunState.gtype, "russian", "Russian Solitaire")
+	var seal := GameData.item_by_id("exec-chair")
+	var skip := ItemEffects.activate(seal, 0)
+	check(not bool(skip["consumed"]) and not RunState.win_overlay, "his challenge cannot be skipped")
+	RunState.abandon_floor()
+	check_eq(RunState.screen, "map", "walking out returns to the tower")
+	check(RunState.secret_offer, "with his door still open")
+	check(not RunState.secret_floor, "and the tower floor in play again")
+	check_eq(RunState.choices[2], floor_choice, "the floor's own choices are not re-rolled")
+	check_eq(RunState.lives, GameData.STARTING_LIVES - 1, "it cost a life")
+
+	# Winning it unlocks him and returns to floor 8, path closed.
+	RunState.start_secret_floor()
+	var lives_before := RunState.lives
+	RunState.next_floor()
+	check_eq(RunState.screen, "tolstoy-victory", "his challenge won plays his line")
+	check(bool(SaveManager.profile["tolstoy_unlocked"]), "and unlocks him")
+	check(SaveManager.is_patron_unlocked(tolstoy), "as a Time Patron")
+	check(not RunState.secret_offer and not RunState.secret_floor, "the detour closes")
+	check_eq(RunState.floor_index, 2, "the player is still on floor 8")
+	check(not RunState.done.has(2), "which is still to be played")
+	check_eq(RunState.lives, lives_before, "no life changes hands")
+	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	check_eq(dlg._beats, Narrative.TOLSTOY_CHALLENGE_WON, "his challenge-won scene")
+	dlg._finish()
+	dlg.queue_free()
+	check_eq(RunState.screen, "map", "back to the tower")
+
+	# Once he is unlocked, a flawless descent no longer calls him.
+	RunState.new_run()
+	RunState.start_game("klondike", 0)
+	RunState.next_floor()
+	RunState.start_game("klondike", 1)
+	RunState.next_floor()
+	check(RunState.screen != "tolstoy-call", "no call once he is a patron")
+	check(not RunState.secret_offer, "and no path")
+
+	# A Tolstoy run ends on Russian Solitaire.
+	RunState.new_run()
+	RunState.patron = "tolstoy"
+	RunState.floor_index = 9
+	map = load("res://scripts/ui/tower_map.gd").new()
+	map.size = Vector2(800, 1000)
+	add_child(map)
+	var boss_buttons: Array = map.find_children("*", "Button", true, false)
+	check_eq(boss_buttons.size(), 1, "his last floor offers one game")
+	if boss_buttons.size() == 1:
+		check((boss_buttons[0] as Button).text.contains(Locale.t("Russian Solitaire")),
+			"Russian Solitaire")
+	map.queue_free()
+
+	# Losing every life at his table: his last word, then game over, still locked.
+	SaveManager.erase_all()
+	RunState.new_run()
+	RunState.start_game("klondike", 0)
+	RunState.next_floor()
+	RunState.start_game("klondike", 1)
+	RunState.next_floor()
+	check_eq(int(SaveManager.profile["tolstoy_calls"]), 1, "one call so far")
+	RunState.proceed_to_shop()
+	RunState.start_secret_floor()
+	RunState.lives = 1
+	RunState.abandon_floor()
+	check_eq(RunState.screen, "tolstoy-defeat", "his last word when the last life goes")
+	check(not bool(SaveManager.profile["tolstoy_unlocked"]), "he is not unlocked")
+	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	check_eq(dlg._beats, Narrative.TOLSTOY_DEFEAT, "the not-worthy scene")
+	dlg._finish()
+	dlg.queue_free()
+	check_eq(RunState.screen, "gameover", "then game over")
+
+	# The next flawless descent: the path is back, with a shorter call.
+	RunState.new_run()
+	RunState.start_game("klondike", 0)
+	RunState.next_floor()
+	RunState.start_game("klondike", 1)
+	RunState.next_floor()
+	check_eq(RunState.screen, "tolstoy-call", "he calls again on the next flawless descent")
+	dlg = load("res://scenes/screens/dialogue_screen.tscn").instantiate()
+	add_child(dlg)
+	check_eq(dlg._beats, Narrative.TOLSTOY_RETURN_CALL, "with the short call")
+	dlg.queue_free()
+
+	# The offer survives a save and reload, and taking a tower floor turns it down.
+	var snap := RunState.to_snapshot()
+	RunState.secret_offer = false
+	RunState.from_snapshot(snap)
+	check(RunState.secret_offer, "the open path is saved with the run")
+	RunState.proceed_to_shop()
+	RunState.start_game("klondike", 2)
+	check(not RunState.secret_offer, "playing floor 8 instead forfeits the detour")
+
+	SaveManager.erase_all()
+	RunState.new_run()

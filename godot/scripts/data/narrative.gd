@@ -76,11 +76,40 @@ const PATRONS := [
 		"appears_when_revealed": true,
 		"in_development": true,
 		"coming": "Coming early 2027",
+		# Once the player has met Leo Tolstoy, he IS this voice: the stranger's
+		# entry and card give way to his (SaveManager.patron_listed).
+		"superseded_by": "tolstoy",
 		"bio": [
 			"During Mary Stuart's final transmission, on the eve of her execution, another voice broke into the line. Her image dissolved into static, and a stranger spoke:",
 			"«Алло? Алло? Здесь кто-нибудь есть?»",
 			"The words were Russian. Then the line cleared, and Mary was gone back to her candle. Neither she nor Lord Dee could say who the voice belonged to, or from which century it called.",
 			"Somewhere in Russia, a Time Patron is waiting to be found."
+		]
+	},
+	{
+		# PLACEHOLDER entry: name, occupation, tagline, year, bio and portrait all
+		# stand in until the real ones are written and painted.
+		#
+		# The voice from Mary's final call. He calls the player himself after a
+		# descent whose first two floors cost no life (RunState._tolstoy_call_due),
+		# which reveals him (`tolstoy_met`): his compendium entry, his card on the
+		# picker and his portrait card back. He becomes playable only once his
+		# challenge — the secret Russian Solitaire floor — is won (`unlock_flag`).
+		"id": "tolstoy",
+		"name": "Leo Tolstoy",
+		"occupation": "Novelist and Count of Yasnaya Polyana",
+		"tagline": "The count trades in patience — his game is a long one, and every card is already on the table.",
+		"img": "res://assets/patrons/leo_tolstoy_placeholder.png",
+		"unlocked": false,
+		"unlock_flag": "tolstoy_unlocked",
+		"locked_hint": "Win his challenge in the house beside the tower.",
+		"revealed": false,
+		"hidden_until_revealed": true,
+		"appears_when_revealed": true,
+		"year": 1869,
+		"bio": [
+			"Placeholder entry. Count Lev Nikolayevich Tolstoy (1828-1910), author of War and Peace and Anna Karenina, was a devoted player of patience.",
+			"It was his voice that broke into Mary Stuart's last transmission. He has been watching the Tower from the house beside it, waiting for a player worthy of his game: Russian Solitaire."
 		]
 	},
 	{
@@ -1255,11 +1284,124 @@ const MARIE_DEFEAT := [
 ]
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+#  LEO TOLSTOY — every line here is a PLACEHOLDER
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# The routing is final; the words are not, and none are translated yet.
+#
+#   TOLSTOY_FIRST_CALL   after floor 9 (index 1) of a run whose first two floors
+#                        cost no life, the first time it happens. Meeting him
+#                        unlocks his card back and compendium entry, and the
+#                        tower map grows a path to the house beside it.
+#   TOLSTOY_RETURN_CALL  the same moment on any later run, while he is still
+#                        locked: a short reminder that the door is open.
+#   TOLSTOY_CHALLENGE_WON  on winning the secret floor: he becomes a patron.
+#   TOLSTOY_DEFEAT       on losing the last life on the secret floor: the run
+#                        ends and he judges the player not worthy.
+#   TOLSTOY_VICTORY      on winning a run he patronised.
+#
+# He speaks as "tolstoy" (his patron id), like Mary as "marie".
+
+const TOLSTOY_FIRST_CALL := [
+	{
+		"speaker": "tolstoy",
+		"text": "Алло? Ah — the line holds at last. Can you hear me?"
+	},
+	{
+		"speaker": "you",
+		"text": "You're the voice from Mary Stuart's call."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Lev Nikolayevich Tolstoy. I have watched you descend: two floors, and not one life spent. That is rare."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Look out of the window. Beside your tower stands a house. Its door is open to you, tonight only."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Inside waits my game, Russian Solitaire. Every card is dealt; nothing is hidden by chance, only by patience."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Win it, and I will stand behind you as your Time Patron. Lose every life at my table, and your descent ends there."
+	},
+	{
+		"speaker": "you",
+		"text": "And if I keep to the tower?"
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Then the door closes, and I wait for another flawless descent. The choice is yours."
+	}
+]
+
+const TOLSTOY_RETURN_CALL := [
+	{
+		"speaker": "tolstoy",
+		"text": "Two floors without a scratch, again. The door of my house is open."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Come and play, if you think you are ready. Or keep to the tower. I am a patient man."
+	}
+]
+
+const TOLSTOY_CHALLENGE_WON := [
+	{
+		"speaker": "tolstoy",
+		"text": "Every card in its place. You have the patience I was looking for."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "From now on, call on me before a descent, and I will be your Time Patron."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Now go back to your tower. It is still waiting for you."
+	}
+]
+
+const TOLSTOY_DEFEAT := [
+	{
+		"speaker": "tolstoy",
+		"text": "No. I was wrong about you."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "You are not worthy of my game, nor of my patronage. Not yet."
+	},
+	{
+		"speaker": "you",
+		"text": "Then I will come back."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "Descend flawlessly again, and perhaps my door will open again."
+	}
+]
+
+const TOLSTOY_VICTORY := [
+	{
+		"speaker": "tolstoy",
+		"text": "The last card is home. You played my game to the very end."
+	},
+	{
+		"speaker": "tolstoy",
+		"text": "And still the Sacred Shuffle eludes us both. Begin again, my friend. Patience is all we have."
+	}
+]
+
+
 ## Which patron's lines a conversation screen plays, by its screen name. The
 ## shared victory screen follows whoever patronised the run.
 static func patron_for_screen(screen: String, run_patron: String) -> String:
 	if screen.begins_with("marie-"):
 		return "marie"
+	if screen.begins_with("tolstoy-"):
+		return "tolstoy"
 	if screen == "victory-dialogue":
-		return run_patron if run_patron == "marie" else "johndee"
+		return run_patron if run_patron in ["marie", "tolstoy"] else "johndee"
 	return "johndee"

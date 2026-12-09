@@ -35,6 +35,8 @@ static func how_to_play(type: String) -> String:
 			return "TriPeaks. Clear all twenty-eight cards from the three peaks.\n• Take any uncovered card one rank above or below the top of the waste.\n• The Ace bridges King and Two, so a chain never has to stop there.\n• A card is uncovered once the two below it are gone.\n• Draw from the stock when nothing fits — it breaks your chain, and a long chain scores far more."
 		"pyramid":
 			return "Pyramid. Clear every card of the pyramid by pairing them to thirteen.\n• The Ace counts one, the Jack eleven, the Queen twelve, the King thirteen.\n• A King is thirteen on its own and clears alone.\n• Only an uncovered card can be paired: the two below it must go first.\n• Pair with the top of the waste, or turn the stock for a new one."
+		"russian":
+			return "Russian Solitaire. No stock and no waste: every card is on the table from the start. Build four foundations, Ace to King, one suit each.\n• A card lands only on the next rank up of its own suit.\n• Any face-up card may move, and everything lying on it moves too, in order or not.\n• Only a King may open an empty column.\n• Clearing the cards above a face-down one turns it over."
 	return ""
 
 
@@ -77,6 +79,10 @@ static func drop(gs: Dictionary, cards: Array, to: Dictionary) -> String:
 					if cards.size() > 1:
 						return _freecell_capacity(gs, cards.size())
 					return "Columns run down in alternating colours — red on black, black on red."
+				"russian":
+					if target.is_empty():
+						return "Only a King may open an empty column."
+					return "A card lands only on the next rank up of its own suit — a Six of Hearts on the Seven of Hearts, nowhere else."
 				_:
 					if target.is_empty():
 						return "Only a King may open an empty column."
@@ -154,6 +160,7 @@ static func _nowhere(type: String) -> String:
 		"spider": return "Nowhere for that card to go. Deal a new row once every column holds a card."
 		"freecell": return "Nowhere for that card to go — park it in a free cell and dig deeper."
 		"klondike": return "Nowhere for that card to go. Draw from the stock and come back to it."
+		"russian": return "Nowhere for that card to go. Its place is on the next rank up of its own suit — free that card first."
 	return "Nowhere for that card to go just now."
 
 

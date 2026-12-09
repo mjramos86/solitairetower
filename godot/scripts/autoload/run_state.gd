@@ -80,6 +80,13 @@ var extra_freecell := false
 var toolbox_card = null
 var toolbox_uses := 0
 
+## Leo Tolstoy's secret floor. `secret_offer`: his path to the house beside the
+## tower is open on the map (floor 8, after a flawless floors 10 and 9).
+## `secret_floor`: the game in play is his Russian Solitaire challenge, not a
+## floor of the tower — winning it does not descend, and it cannot be skipped.
+var secret_offer := false
+var secret_floor := false
+
 var _timer_start := 0
 var _timer_elapsed := 0
 var _timer_running := false
@@ -115,6 +122,8 @@ func new_run() -> void:
 	extra_freecell = false
 	toolbox_card = null
 	toolbox_uses = 0
+	secret_offer = false
+	secret_floor = false
 	_timer_start = 0
 	_timer_elapsed = 0
 	_timer_running = false
@@ -128,7 +137,11 @@ func set_screen(next: String) -> void:
 	_persist()
 
 
-func start_game(type: String, target_floor: int) -> void:
+func start_game(type: String, target_floor: int, secret := false) -> void:
+	# Taking a floor of the tower turns Tolstoy's detour down for this run.
+	secret_floor = secret
+	if not secret:
+		secret_offer = false
 	gtype = type
 	floor_index = target_floor
 	moves = 0
@@ -182,7 +195,28 @@ func settle_floor() -> void:
 	gold += shop_gold_earned
 
 
+## Takes Tolstoy's detour: his Russian Solitaire, played from the floor the
+## player stands on. Only while his path is offered.
+func start_secret_floor() -> bool:
+	if not secret_offer:
+		return false
+	start_game("russian", floor_index, true)
+	return true
+
+
+## Whether this clear earns Tolstoy's call: floors 10 and 9 cleared without a
+## life lost, by a player who has not yet won his challenge, on another
+## patron's run.
+func _tolstoy_call_due() -> bool:
+	return floor_index == 1 and lives >= GameData.STARTING_LIVES \
+		and patron != "tolstoy" \
+		and not bool(SaveManager.profile.get("tolstoy_unlocked", false))
+
+
 func next_floor() -> void:
+	if secret_floor:
+		_win_secret_floor()
+		return
 	if not done.has(floor_index):
 		done.append(floor_index)
 	tp_streak = 0
@@ -199,6 +233,15 @@ func next_floor() -> void:
 
 	# John Dee interrupts after floors 3, 6 and 9 (indices 2, 5, 8), once each
 	# per profile. Ported from the patron checks in nextFloor.
+	if _tolstoy_call_due():
+		stop_timer()
+		secret_offer = true
+		SaveManager.profile["tolstoy_met"] = true
+		SaveManager.profile["tolstoy_calls"] = int(SaveManager.profile.get("tolstoy_calls", 0)) + 1
+		SaveManager.mark_dirty()
+		set_screen("tolstoy-call")
+		return
+
 	var interlude := _pending_interlude()
 	if interlude != "":
 		stop_timer()
@@ -206,6 +249,29 @@ func next_floor() -> void:
 		return
 
 	proceed_to_shop()
+
+
+## Tolstoy's challenge won: he becomes a patron, and the player goes back to the
+## tower on the same floor, the detour closed. The game's gold and score stand,
+## but the floor is not marked done and nobody descends.
+func _win_secret_floor() -> void:
+	tp_streak = 0
+	SaveManager.record_game_result(gtype, true)
+	Achievements.on_game_won()
+	settle_floor()
+	secret_floor = false
+	secret_offer = false
+	SaveManager.profile["tolstoy_unlocked"] = true
+	SaveManager.mark_dirty()
+	stop_timer()
+	set_screen("tolstoy-victory")
+
+
+## Back to the tower after Tolstoy's victory line, on the floor the detour left.
+func return_from_secret_floor() -> void:
+	_reset_board_flags()
+	set_screen("map")
+	state_changed.emit()
 
 
 ## Returns the dialogue screen owed at this floor, or "" if none.
@@ -262,10 +328,14 @@ func proceed_to_shop() -> void:
 ## variant choices — the payoff for the sacrifice is a fresh set of games.
 func abandon_floor() -> bool:
 	SaveManager.record_game_result(gtype, false)
-	_reshuffle_floor_choice()
+	# Walking out of Tolstoy's house leaves the tower floor as it was offered,
+	# and his door open: the path is still there on the map.
+	if not secret_floor:
+		_reshuffle_floor_choice()
 	var free_idx := _find_item_by_effect("no-life-abandon")
 	if free_idx >= 0:
 		inventory.remove_at(free_idx)
+		secret_floor = false
 		tp_streak = 0
 		_reset_board_flags()
 		set_screen("map")
@@ -341,10 +411,18 @@ func _lose_life(to_map := true) -> bool:
 		stop_timer()
 		# Mary has a last word before the game-over screen; Dee has none. The
 		# run is recorded as ended here either way.
-		set_screen("marie-defeat" if patron == "marie" else "gameover")
+		var last_word := "gameover"
+		if secret_floor:
+			last_word = "tolstoy-defeat"
+		elif patron == "marie":
+			last_word = "marie-defeat"
+		secret_floor = false
+		secret_offer = false
+		set_screen(last_word)
 		end_run(false)
 		return false
 	if to_map:
+		secret_floor = false
 		set_screen("map")
 		state_changed.emit()
 	return true
@@ -579,6 +657,8 @@ func to_snapshot() -> Dictionary:
 		"floor_start_score": floor_start_score,
 		"bonus_undos": bonus_undos,
 		"extra_freecell": extra_freecell,
+		"secret_offer": secret_offer,
+		"secret_floor": secret_floor,
 		"elapsed": get_elapsed_seconds(),
 	}
 
@@ -610,6 +690,8 @@ func from_snapshot(snap: Dictionary) -> void:
 	floor_start_score = int(snap.get("floor_start_score", score))
 	bonus_undos = int(snap.get("bonus_undos", 0))
 	extra_freecell = bool(snap.get("extra_freecell", false))
+	secret_offer = bool(snap.get("secret_offer", false))
+	secret_floor = bool(snap.get("secret_floor", false))
 	undo_stack = []
 	moves = 0
 	win_overlay = false

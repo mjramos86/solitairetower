@@ -32,6 +32,9 @@ const SCREENS := {
 	"marie-dialogue3": "res://scenes/screens/dialogue_screen.tscn",
 	"marie-final": "res://scenes/screens/dialogue_screen.tscn",
 	"marie-defeat": "res://scenes/screens/dialogue_screen.tscn",
+	"tolstoy-call": "res://scenes/screens/dialogue_screen.tscn",
+	"tolstoy-victory": "res://scenes/screens/dialogue_screen.tscn",
+	"tolstoy-defeat": "res://scenes/screens/dialogue_screen.tscn",
 }
 
 var _current: Node
@@ -89,7 +92,8 @@ func _apply_music(screen: String) -> void:
 			AudioManager.play_game_music()
 		"patron-dialogue", "dee-checkin-dialogue", "dee-dialogue3", \
 		"dee-final-dialogue", "victory-dialogue", "marie-greeting", "marie-checkin", \
-		"marie-dialogue3", "marie-final", "marie-defeat":
+		"marie-dialogue3", "marie-final", "marie-defeat", \
+		"tolstoy-call", "tolstoy-victory", "tolstoy-defeat":
 			AudioManager.play_intro_music()
 		_:
 			pass

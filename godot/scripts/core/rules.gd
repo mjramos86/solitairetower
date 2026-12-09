@@ -672,6 +672,69 @@ static func freecell_won(state: Dictionary) -> bool:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  RUSSIAN SOLITAIRE
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Not one of the regular floors. It is Leo Tolstoy's game: played on the secret
+# floor in the building beside the tower, and as the last floor of a run he
+# patronises (in place of the FreeCell boss).
+#
+# A Yukon-family game with no stock: all 52 cards are dealt at the start. Column
+# one holds a single face-up card; columns two to seven hold one to six face-down
+# cards with five face-up cards on top. ANY face-up card may move, carrying every
+# card above it, in order or not; what decides the move is only the card that
+# lands: it must go on the next rank up of its own suit. An empty column takes a
+# King. Foundations climb Ace to King in suit, as in Klondike.
+
+static func init_russian(floor_index: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	if rng == null:
+		rng = Cards.new_rng()
+	var deck := Cards.shuffle(Cards.make_deck(), rng)
+	var tableau := []
+	var idx := 0
+	for c in 7:
+		var count := 1 if c == 0 else c + 5
+		var pile := []
+		for i in count:
+			var card: Dictionary = deck[idx].duplicate()
+			# Column c has c face-down cards under its five face-up ones.
+			card["face_up"] = c == 0 or i >= c
+			pile.append(card)
+			idx += 1
+		tableau.append(pile)
+	return {
+		"type": "russian",
+		"tableau": tableau,
+		"foundations": [[], [], [], []],
+		"floor": floor_index,
+		"card_points": {},
+	}
+
+
+## Whether the group headed by cards[0] may land on `target`. Only the moving
+## card is checked: whatever rides on top of it travels along, in any order.
+## `wild` is Mary Stuart's Cloth of Estate, as in the other column games.
+static func russian_can_tableau(cards: Array, target: Array, wild := false) -> bool:
+	if cards.is_empty():
+		return false
+	var moving: Dictionary = cards[0]
+	if not bool(moving.get("face_up", true)):
+		return false
+	if wild and int(moving["rank"]) == RANK_QUEEN:
+		return true
+	if target.is_empty():
+		return int(moving["rank"]) == Cards.RANK_KING
+	var top: Dictionary = target[target.size() - 1]
+	if not top["face_up"]:
+		return false
+	return int(top["rank"]) == int(moving["rank"]) + 1 and int(top["suit"]) == int(moving["suit"])
+
+
+static func russian_won(state: Dictionary) -> bool:
+	return klondike_won(state)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  DISPATCH
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -682,6 +745,7 @@ static func init_game(type: String, floor_index: int, extra_cell: bool = false, 
 		"tripeaks": return init_tripeaks(floor_index, rng)
 		"pyramid": return init_pyramid(floor_index, rng)
 		"freecell": return init_freecell(floor_index, extra_cell, rng)
+		"russian": return init_russian(floor_index, rng)
 	push_error("Unknown game type: %s" % type)
 	return {}
 
@@ -695,6 +759,7 @@ static func is_won(state: Dictionary) -> bool:
 		"tripeaks": return tripeaks_won(state)
 		"pyramid": return pyramid_won(state)
 		"freecell": return freecell_won(state)
+		"russian": return russian_won(state)
 	return false
 
 
@@ -753,7 +818,7 @@ static func stock_state(state: Dictionary) -> Dictionary:
 			out["cards"] = (state.get("stock_groups", []) as Array).size()
 			out["can_draw"] = out["cards"] > 0
 		_:
-			pass  # FreeCell has no stock at all.
+			pass  # FreeCell and Russian Solitaire have no stock at all.
 	return out
 
 
@@ -775,6 +840,7 @@ const BOARD_KEYS := {
 	"tripeaks": ["pyramid", "stock", "waste"],
 	"pyramid": ["pyramid", "stock", "waste"],
 	"freecell": ["tableau", "freecells", "foundations"],
+	"russian": ["tableau", "foundations"],
 }
 
 

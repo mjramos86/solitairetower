@@ -12,6 +12,7 @@ const NAMES := {
 	"tripeaks": "TriPeaks",
 	"pyramid": "Pyramid",
 	"freecell": "FreeCell",
+	"russian": "Russian Solitaire",
 }
 
 const ICONS := {
@@ -20,6 +21,7 @@ const ICONS := {
 	"tripeaks": "⛰",
 	"pyramid": "△",
 	"freecell": "👑",
+	"russian": "❄",
 }
 
 ## Per-variant rules, one terse line each. These were the reference strip above
@@ -57,6 +59,12 @@ const RULES := {
 		"Build foundations A→K by suit",
 		"Use free cells as temporary card parking",
 		"Tableau: descending rank, alternating colour",
+	],
+	"russian": [
+		"All 52 cards dealt — no stock, no waste",
+		"Build foundations A→K by suit",
+		"Tableau: descending rank, same suit",
+		"Any face-up card moves with every card above it",
 	],
 }
 
@@ -96,6 +104,7 @@ const GOLD_PER_PROGRESS := {
 	"spider": 20,     #  8 suits completed             → 160
 	"tripeaks": 6,    # 28 cards taken from the peaks  → 168
 	"pyramid": 6,     # 28 cards cleared               → 168
+	"russian": 3,     # 52 cards reaching a foundation → 156
 }
 
 const SHOP_BUYS_PER_FLOOR := 3
@@ -218,6 +227,9 @@ const CARDBACKS := [
 	{"id": "cult", "name": "The King of Hearts", "unlocked": true},
 	{"id": "dee", "name": "John Dee's portrait", "unlocked": true},
 	{"id": "marie", "name": "Mary Stuart's portrait", "unlocked": false, "requires_reveal": "marie"},
+	# PLACEHOLDER art. Unlocked by the first call with Tolstoy, which is what
+	# reveals him (SaveManager.is_patron_revealed("tolstoy")).
+	{"id": "tolstoy", "name": "Leo Tolstoy's portrait", "unlocked": false, "requires_reveal": "tolstoy"},
 ]
 
 
@@ -232,6 +244,9 @@ const CARDBACKS := [
 const PATRON_SHOP_NAMES := {
 	"johndee": "Dee's Cabinet of Curiosities",
 	"marie": "The Fotheringhay Hoard",
+	# PLACEHOLDER: his own wares are still to be designed. Until then he is
+	# absent from PATRON_ITEMS below, which means he sells the whole catalogue.
+	"tolstoy": "The Yasnaya Polyana Larder",
 }
 
 const PATRON_ITEMS := {
@@ -343,6 +358,13 @@ static func floor_choice(floor_index: int, rng: RandomNumberGenerator = null) ->
 				break
 		return {"left": "klondike", "right": other}
 	return {"left": t[0], "right": t[1]}
+
+
+## The variant of the last floor. FreeCell for every patron but Leo Tolstoy, whose
+## runs end on his own game. Russian Solitaire is never one of the regular floor
+## choices (it is not in TYPES): this and the secret floor are its only doors.
+static func boss_type(patron: String) -> String:
+	return "russian" if patron == "tolstoy" else "freecell"
 
 
 ## Time-credit awards for clearing a floor. Ported from calcFloorGoldBreakdown.

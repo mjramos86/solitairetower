@@ -163,17 +163,17 @@ func _ready() -> void:
 ## The speaker id that talks from the patron's speech bubble. Dee's lines were
 ## authored as "dee"; Mary's use her patron id.
 func _patron_speaker() -> String:
-	return "marie" if _patron == "marie" else "dee"
+	return _patron if _patron in ["marie", "tolstoy"] else "dee"
 
 
 ## Dee's victory ends on a choice of two replies, each with its own answer.
 ## Mary's is a straight scene that ends on the player's promise, so it has none.
 func _victory_choices() -> Array:
-	return [] if _patron == "marie" else Narrative.VICTORY_CHOICES
+	return Narrative.VICTORY_CHOICES if _patron == "johndee" else []
 
 
 func _victory_responses() -> Array:
-	return [] if _patron == "marie" else Narrative.VICTORY_RESPONSES
+	return Narrative.VICTORY_RESPONSES if _patron == "johndee" else []
 
 
 ## True while a victory exchange still owes the player its choice of reply.
@@ -200,6 +200,8 @@ func _configure() -> void:
 		"victory-dialogue":
 			if _patron == "marie":
 				_beats = Narrative.MARIE_VICTORY
+			elif _patron == "tolstoy":
+				_beats = Narrative.TOLSTOY_VICTORY
 			else:
 				_beats = []
 				for line in Narrative.VICTORY_LINES:
@@ -218,6 +220,14 @@ func _configure() -> void:
 			_beats = Narrative.MARIE_FINAL
 		"marie-defeat":
 			_beats = Narrative.MARIE_DEFEAT
+		"tolstoy-call":
+			# The long call plays the first time only; later runs get a short one.
+			var calls := int(SaveManager.profile.get("tolstoy_calls", 0))
+			_beats = Narrative.TOLSTOY_FIRST_CALL if calls <= 1 else Narrative.TOLSTOY_RETURN_CALL
+		"tolstoy-victory":
+			_beats = Narrative.TOLSTOY_CHALLENGE_WON
+		"tolstoy-defeat":
+			_beats = Narrative.TOLSTOY_DEFEAT
 		_:
 			_beats = []
 
@@ -551,7 +561,7 @@ func _build_call() -> void:
 	_snow.visible = false
 	patron_holder.add_child(_snow)
 	patron_holder.move_child(_snow, 1)
-	_patron_plate.set_meta("name", "MARY STUART" if _patron == "marie" else "JOHN DEE")
+	_patron_plate.set_meta("name", {"marie": "MARY STUART", "tolstoy": "LEO TOLSTOY"}.get(_patron, "JOHN DEE"))
 
 	# The text column, with the player's own camera pinned to its corner. The
 	# lines are laid out above the camera, never under it.
@@ -676,8 +686,12 @@ func _style_feed(tile: PanelContainer, plate: Label, picture: CanvasItem, live: 
 
 
 func _title_text() -> String:
-	return Locale.t("📞  Incoming Transmission -- Mary Stuart") if _patron == "marie" \
-		else Locale.t("📞  Incoming Transmission -- John Dee")
+	match _patron:
+		"marie":
+			return Locale.t("📞  Incoming Transmission -- Mary Stuart")
+		"tolstoy":
+			return Locale.t("📞  Incoming Transmission -- Leo Tolstoy")
+	return Locale.t("📞  Incoming Transmission -- John Dee")
 
 
 func _build_titlebar() -> Control:
@@ -1117,7 +1131,13 @@ func _finish() -> void:
 			RunState.set_screen("victory")
 		"marie-greeting":
 			RunState.set_screen("map")
-		"marie-defeat":
+		"tolstoy-call":
+			# Floor 9 is cleared; the map opens on floor 8 with his path drawn.
+			SaveManager.mark_dirty()
+			RunState.proceed_to_shop()
+		"tolstoy-victory":
+			RunState.return_from_secret_floor()
+		"marie-defeat", "tolstoy-defeat":
 			# The run already ended when the last life went (RunState._lose_life);
 			# this only hands over to the game-over screen it was holding back.
 			RunState.set_screen("gameover")

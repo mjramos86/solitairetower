@@ -49,8 +49,9 @@ func _ready() -> void:
 	for p in Narrative.PATRONS:
 		# A patron who `appears_when_revealed` has no entry at all — not even
 		# an "Unknown Patron" line — until the game reveals him.
-		if bool(p.get("appears_when_revealed", false)) \
-				and not SaveManager.is_patron_revealed(String(p["id"])):
+		# A patron replaced by a later one (the Russian stranger, once Tolstoy
+		# steps forward) drops out too.
+		if not SaveManager.patron_listed(p):
 			continue
 		_entries.append(p)
 	for l in Narrative.LORE:

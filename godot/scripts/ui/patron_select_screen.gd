@@ -46,7 +46,7 @@ func _ready() -> void:
 	# reveals him. The cards narrow a little when a seventh would overflow.
 	var shown := []
 	for patron in Narrative.PATRONS:
-		if bool(patron.get("appears_when_revealed", false)) and not _is_revealed(patron):
+		if not SaveManager.patron_listed(patron):
 			continue
 		shown.append(patron)
 	var gap := float(_grid.get_theme_constant("separation"))
@@ -90,11 +90,11 @@ func _is_revealed(patron: Dictionary) -> bool:
 
 
 func _is_playable(patron: Dictionary) -> bool:
-	return bool(patron.get("unlocked", false)) and _is_revealed(patron)
+	return SaveManager.is_patron_unlocked(patron) and _is_revealed(patron)
 
 
 func _build_card(patron: Dictionary) -> Control:
-	var unlocked := bool(patron.get("unlocked", false))
+	var unlocked := SaveManager.is_patron_unlocked(patron)
 	var revealed := _is_revealed(patron)
 
 	var panel := PanelContainer.new()
@@ -186,7 +186,9 @@ func _build_card(patron: Dictionary) -> Control:
 	else:
 		# Revealed but not yet playable.
 		var tag := Label.new()
-		tag.text = Locale.t("In development")
+		# A patron earned in play says how to earn him; the others are unfinished.
+		var hint := String(patron.get("locked_hint", ""))
+		tag.text = Locale.t(hint) if hint != "" else Locale.t("In development")
 		var coming := String(patron.get("coming", ""))
 		if coming != "":
 			tag.text += "\n" + Locale.t(coming)

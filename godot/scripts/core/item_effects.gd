@@ -61,18 +61,18 @@ static func usable_in(effect: String, type: String) -> bool:
 		"extra-cycle", "free-cycle":
 			return ["klondike", "pyramid"].has(type)
 		"reveal-all":
-			# Acts on the tableau's face-down cards — Klondike and Spider only.
-			return ["klondike", "spider"].has(type)
+			# Acts on the tableau's face-down cards: Klondike, Spider and Russian.
+			return ["klondike", "spider", "russian"].has(type)
 		"flip-card":
 			# Brass Compass reveals a hidden card: a face-down tableau card in
 			# Klondike/Spider, or a covered pyramid card in TriPeaks.
-			return ["klondike", "spider", "tripeaks"].has(type)
+			return ["klondike", "spider", "tripeaks", "russian"].has(type)
 		"ace-to-found":
-			return ["klondike", "freecell"].has(type)
+			return ["klondike", "freecell", "russian"].has(type)
 		"extra-freecell":
 			return type == "freecell"
 		"broom":
-			return ["klondike", "spider", "freecell"].has(type)
+			return ["klondike", "spider", "freecell", "russian"].has(type)
 		"choose-from-stock":
 			return ["klondike", "tripeaks"].has(type)
 		"retrieve-waste":
@@ -312,6 +312,10 @@ static func activate(item: Dictionary, inv_index: int) -> Dictionary:
 			return _result(false, "Retreated without penalty.")
 
 		"skip-floor":
+			# Tolstoy's challenge has to be played: the seal that skips any other
+			# floor does not open his door.
+			if RunState.secret_floor:
+				return _result(false, "Tolstoy's challenge cannot be skipped.")
 			# The Executive Chair auto-clears the floor: it raises the floor-clear
 			# overlay just like a real win (web skip-floor calls handleWin), and the
 			# floor-clear bonus and routing happen when the player descends.
@@ -485,7 +489,7 @@ static func _queens_to_hand(type: String, gs: Dictionary) -> Dictionary:
 ## still face-down in the stock. Only Klondike and FreeCell have suit
 ## foundations, so the item does nothing in the other variants.
 static func _ace_to_foundation(type: String, gs: Dictionary) -> Dictionary:
-	if not ["klondike", "freecell"].has(type):
+	if not usable_in("ace-to-found", type):
 		return _result(false, "Not useful in this game!")
 
 	var s := Cards.clone_state(gs)
@@ -503,7 +507,7 @@ static func _ace_to_foundation(type: String, gs: Dictionary) -> Dictionary:
 			zones.append({"where": "waste", "index": i, "card": s["waste"][i]})
 		for i in s["stock"].size():
 			zones.append({"where": "stock", "index": i, "card": s["stock"][i]})
-	else:
+	elif type == "freecell":
 		for c in s["freecells"].size():
 			if s["freecells"][c] != null:
 				zones.append({"where": "freecell", "col": c, "card": s["freecells"][c]})
@@ -536,7 +540,7 @@ static func _ace_to_foundation(type: String, gs: Dictionary) -> Dictionary:
 		foundations[int(card["suit"])].append(ace)
 		RunState.push_undo()
 		RunState.gs = s
-		if type == "klondike":
+		if type == "klondike" or type == "russian":
 			# klondike_auto_reveal flips and scores any newly exposed tops.
 			for revealed in Rules.klondike_auto_reveal(s):
 				RunState.award_card_points(revealed, Rules.PTS_REVEAL)

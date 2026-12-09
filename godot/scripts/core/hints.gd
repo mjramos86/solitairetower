@@ -21,6 +21,7 @@ static func find(state: Dictionary, all: bool = false) -> Array:
 		"tripeaks": return tripeaks(state, all)
 		"pyramid": return pyramid(state, all)
 		"freecell": return freecell(state, all)
+		"russian": return russian(state, all)
 	return []
 
 
@@ -185,3 +186,49 @@ static func freecell(gs: Dictionary, all: bool) -> Array:
 				if not all:
 					return hints
 	return hints
+
+
+## Russian Solitaire: foundation plays first, then any face-up card onto the next
+## rank up of its own suit (carrying what sits on it), then a King onto an empty
+## column. A King already at the foot of its column is left alone: moving it to
+## another empty column changes nothing.
+static func russian(gs: Dictionary, all: bool) -> Array:
+	var hints := []
+	var wild := Rules.queens_wild(gs)
+	var columns: int = gs["tableau"].size()
+	for c in columns:
+		var pile: Array = gs["tableau"][c]
+		if pile.is_empty():
+			continue
+		var top: Dictionary = pile[pile.size() - 1]
+		if top["face_up"] and Rules.klondike_can_foundation(top, gs["foundations"]):
+			hints.append({"src": "tab", "col": c, "index": pile.size() - 1,
+				"tsrc": "found", "tcol": top["suit"]})
+			if not all:
+				return hints
+
+	var to_empty := []
+	for c in columns:
+		var pile: Array = gs["tableau"][c]
+		for idx in pile.size():
+			if not pile[idx]["face_up"]:
+				continue
+			var cards := pile.slice(idx)
+			for d in columns:
+				if d == c:
+					continue
+				var target: Array = gs["tableau"][d]
+				if not Rules.russian_can_tableau(cards, target, wild):
+					continue
+				var hint := {"src": "tab", "col": c, "index": idx, "tsrc": "tab", "tcol": d}
+				if target.is_empty():
+					if idx > 0:
+						to_empty.append(hint)
+					continue
+				hints.append(hint)
+				if not all:
+					return hints
+	hints.append_array(to_empty)
+	if all:
+		return hints
+	return hints.slice(0, 1)

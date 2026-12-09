@@ -12,6 +12,16 @@ extends Control
 ## coordinates land where they should; everything is recomputed on resize.
 
 signal game_chosen(type: String, floor_index: int)
+## Tolstoy's detour: the one button on the house beside the tower.
+signal secret_chosen
+
+## Leo Tolstoy's secret floor sits on the brown clock building left of the
+## tower, reached from floor 8 (index 2) by a dashed path through these points.
+const SECRET_FROM := 2
+const SECRET_PATH := [Vector2(544, 372), Vector2(470, 440), Vector2(360, 560), Vector2(250, 640)]
+const SECRET_FILL := [Color("1d4f7a"), Color("6fb3e8"), Color("eaf6ff")]
+const SECRET_GLOW := Color(0.55, 0.8, 1.0, 0.6)
+const SECRET_RIM := Color("dff1ff")
 
 ## Node anchor points in the web build's 1000x1333 tower space.
 const NODE_POINTS := [
@@ -46,6 +56,8 @@ const PENDING_RING := Color(1.0, 0.847, 0.227, 0.55)
 const OPT_SIZE := Vector2(172, 58)
 ## Gap between the node's edge and the nearest edge of a choice button.
 const OPT_GAP := 22.0
+## "Russian Solitaire" needs a wider button than the other variant names.
+const WIDE_OPT_SIZE := Vector2(236, 58)
 
 var _tower: Control
 var _overlay: Control
@@ -121,6 +133,9 @@ func _paint_overlay() -> void:
 	var current: int = mini(RunState.floor_index, 9)
 	var font := UITheme.font("pixel")
 
+	if _secret_shown():
+		_paint_secret_path()
+
 	# The climbing path through every revealed node: a soft glow under a bright
 	# gold stroke, like the SVG polyline's drop-shadow.
 	if current >= 1:
@@ -154,6 +169,32 @@ func _paint_overlay() -> void:
 					HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color("3a0000"))
 
 
+## Whether Tolstoy's detour is on the map right now.
+func _secret_shown() -> bool:
+	return RunState.secret_offer and RunState.floor_index == SECRET_FROM
+
+
+func _viewbox_to_local(p: Vector2) -> Vector2:
+	return _tower_rect.position + (p / VIEWBOX) * _tower_rect.size
+
+
+## The detour: an icy dashed line from floor 8 to a pulsing node on the house.
+func _paint_secret_path() -> void:
+	for i in range(SECRET_PATH.size() - 1):
+		var a := _viewbox_to_local(SECRET_PATH[i])
+		var b := _viewbox_to_local(SECRET_PATH[i + 1])
+		_overlay.draw_dashed_line(a, b, Color(SECRET_GLOW, 0.35), 7.0, 10.0)
+		_overlay.draw_dashed_line(a, b, SECRET_RIM, 3.0, 10.0)
+	var c := _viewbox_to_local(SECRET_PATH[-1])
+	var glow := 0.5 + 0.5 * sin(_pulse * 2.0 + PI)
+	_draw_dot(c, CURRENT_RADIUS, SECRET_FILL, SECRET_GLOW, SECRET_RIM, CURRENT_RADIUS + 8.0 + 4.0 * glow)
+	var flake := "❄"
+	var font := UITheme.font_at("display", 600)
+	var sz := font.get_string_size(flake, HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
+	_overlay.draw_string(font, c - sz * 0.5 + Vector2(0, sz.y * 0.35), flake,
+		HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color("0b2740"))
+
+
 ## Draws a node as concentric fills (outer→inner) to fake the CSS radial
 ## gradient, wrapped in a soft glow and a bright rim.
 func _draw_dot(c: Vector2, r: float, fill: Array, glow: Color, rim: Color, glow_r: float) -> void:
@@ -176,7 +217,7 @@ func _build_options() -> void:
 
 	var types := []
 	if f == 9:
-		types = ["freecell"]
+		types = [GameData.boss_type(RunState.patron)]
 	else:
 		var choice: Dictionary = RunState.choices[f] if f < RunState.choices.size() else {}
 		if choice.has("left"):
@@ -189,8 +230,9 @@ func _build_options() -> void:
 		var button := Button.new()
 		button.text = "%s %s" % [GameData.ICONS.get(type, ""), Locale.t(GameData.NAMES.get(type, type))]
 		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = OPT_SIZE
-		button.size = OPT_SIZE
+		var opt_size := WIDE_OPT_SIZE if type == "russian" else OPT_SIZE
+		button.custom_minimum_size = opt_size
+		button.size = opt_size
 		button.clip_text = true
 		button.add_theme_font_override("font", UITheme.font_at("display", 600))
 		button.add_theme_font_size_override("font_size", 20)
@@ -205,6 +247,34 @@ func _build_options() -> void:
 
 	_place_options(buttons, center)
 
+	if _secret_shown():
+		_options.add_child(_secret_button())
+
+
+## The detour's single choice, centred just below the house's node.
+func _secret_button() -> Button:
+	var button := Button.new()
+	button.name = "SecretOption"
+	button.text = "%s %s" % [GameData.ICONS["russian"], Locale.t(GameData.NAMES["russian"])]
+	button.tooltip_text = Locale.t("A path to the house beside the tower. Leo Tolstoy is waiting.")
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = WIDE_OPT_SIZE
+	button.size = WIDE_OPT_SIZE
+	button.clip_text = true
+	button.add_theme_font_override("font", UITheme.font_at("display", 600))
+	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_color_override("font_color", Color("dff1ff"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _opt_box(Color("8fd0ff")))
+	button.add_theme_stylebox_override("hover", _opt_box(Color.WHITE, Color("0b2740")))
+	button.add_theme_stylebox_override("pressed", _opt_box(Color.WHITE, Color("0b2740")))
+	button.pressed.connect(func(): secret_chosen.emit())
+	var c := _viewbox_to_local(SECRET_PATH[-1])
+	button.position = Vector2(
+		clampf(c.x - WIDE_OPT_SIZE.x * 0.5, 4.0, size.x - WIDE_OPT_SIZE.x - 4.0),
+		clampf(c.y + CURRENT_RADIUS + OPT_GAP, 4.0, size.y - WIDE_OPT_SIZE.y - 4.0))
+	return button
+
 
 ## Flanks the node with its two choices — the first (left) variant to the left,
 ## the second (right) to the right, both vertically centred on the dot. A single
@@ -214,7 +284,8 @@ func _place_options(buttons: Array[Button], center: Vector2) -> void:
 	var half := OPT_SIZE * 0.5
 	var y := clampf(center.y - half.y, 4.0, size.y - OPT_SIZE.y - 4.0)
 	if buttons.size() == 1:
-		var cx := clampf(center.x - half.x, 4.0, size.x - OPT_SIZE.x - 4.0)
+		var w := buttons[0].size.x
+		var cx := clampf(center.x - w * 0.5, 4.0, size.x - w - 4.0)
 		var cy := clampf(center.y + CURRENT_RADIUS + OPT_GAP, 4.0, size.y - OPT_SIZE.y - 4.0)
 		buttons[0].position = Vector2(cx, cy)
 		return

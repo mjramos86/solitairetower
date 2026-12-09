@@ -17,6 +17,8 @@ const CARDBACKS := {
 	"cult": "res://assets/cards/backs/cardback_cult.jpg",
 	"dee": "res://assets/cards/backs/cardback_dee.png",
 	"marie": "res://assets/cards/backs/cardback_mary.png",
+	# Placeholder art, drawn by tools/draw_tolstoy_placeholder.py.
+	"tolstoy": "res://assets/cards/backs/cardback_tolstoy.png",
 }
 
 const DEFAULT_CARDBACK := "classic"
@@ -50,6 +52,8 @@ static func card_face(suit: int, rank: int) -> String:
 const PATRONS := {
 	"johndee": "res://assets/patrons/john_dee.jpg",
 	"marie": "res://assets/patrons/mary_stuart_portrait.png",
+	# Placeholder art, drawn by tools/draw_tolstoy_placeholder.py.
+	"tolstoy": "res://assets/patrons/leo_tolstoy_placeholder.png",
 	# The web build points this entry at "Cardback_cult2.png", which was deleted
 	# from the repo and never replaced, so the compendium renders a broken image.
 	# The cult leader card back is the intended stand-in.

@@ -31,6 +31,10 @@ const LAYOUT := {
 	"spider": {"w": 11.62, "h": 5.5, "header": 1.18},
 	"tripeaks": {"w": 11.0, "h": 3.6, "header": 0.0},
 	"pyramid": {"w": 8.3, "h": 5.35, "header": 0.0},
+	# Klondike's footprint, but deeper: Yukon-family columns grow long, since a
+	# whole group of cards can land on one card. Columns that outgrow even this
+	# close their own fan (see _russian_fan) rather than run off the felt.
+	"russian": {"w": 8.08, "h": 5.9, "header": 1.25},
 }
 
 ## Fan spacing as a fraction of card height. Both are fixed constants: a covered
@@ -424,7 +428,10 @@ func _refresh_header() -> void:
 	var name: String = Locale.t(GameData.NAMES.get(RunState.gtype, RunState.gtype))
 	var icon: String = GameData.ICONS.get(RunState.gtype, "")
 
-	_title_text.text = Locale.t("Solitaire Tower of Doom — %s (Floor %d)") % [name, floor_no]
+	if RunState.secret_floor:
+		_title_text.text = Locale.t("Solitaire Tower of Doom — %s (Tolstoy's House)") % name
+	else:
+		_title_text.text = Locale.t("Solitaire Tower of Doom — %s (Floor %d)") % [name, floor_no]
 
 	var hearts := ""
 	for i in RunState.lives:
@@ -434,14 +441,15 @@ func _refresh_header() -> void:
 	_gold_label.text = "⏳%d" % RunState.gold
 
 	if _status_panes.size() >= 5:
-		_status_panes[0].text = Locale.t("Floor %d of 10") % floor_no
+		_status_panes[0].text = Locale.t("Tolstoy's House") if RunState.secret_floor \
+			else Locale.t("Floor %d of 10") % floor_no
 		_status_panes[1].text = "%s %s" % [icon, name]
 		_status_panes[2].text = "♥ %d" % RunState.lives
 		_status_panes[3].text = "★ %s pts" % _comma(RunState.score)
 		_status_panes[4].text = "⏱ %s" % RunState.format_elapsed()
 
 	# The card-point bar only means anything in Klondike, as in the web build.
-	_progress.visible = RunState.gtype == "klondike"
+	_progress.visible = RunState.gtype in ["klondike", "russian"]
 	_progress.max_value = GameData.MAX_CARD_POINTS
 	_progress.value = RunState.total_card_points()
 
@@ -872,6 +880,7 @@ func _rebuild() -> void:
 		"klondike": _layout_klondike(gs)
 		"spider": _layout_spider(gs)
 		"freecell": _layout_freecell(gs)
+		"russian": _layout_russian(gs, board_h)
 		"tripeaks": _layout_tripeaks(gs)
 		"pyramid": _layout_pyramid(gs)
 
@@ -1043,7 +1052,7 @@ func _centre_board(board_w: float, board_h: float) -> void:
 func _content_width(gs: Dictionary) -> float:
 	var card_w := _card_size.x
 	match String(gs.get("type", "klondike")):
-		"klondike":
+		"klondike", "russian":
 			# Seven tableau columns; the four foundations end at the same edge.
 			var step := card_w * (1.0 + PILE_GAP)
 			return step * 6.0 + card_w
@@ -1342,6 +1351,48 @@ func _layout_freecell(gs: Dictionary) -> void:
 			y += _card_size.y * _fan_up
 
 
+## Russian Solitaire: Klondike's frame without its stock and waste — the four
+## foundations top-right, seven columns below.
+func _layout_russian(gs: Dictionary, board_h: float) -> void:
+	var gap := _card_size.x * PILE_GAP
+	var step := _card_size.x + gap
+
+	for s in 4:
+		var pos := Vector2(step * (3 + s), 0)
+		var f: Array = gs["foundations"][s]
+		if f.is_empty():
+			_spawn_slot(pos, {"kind": "foundation", "col": s}, Cards.SUIT_SYMBOLS[s])
+		else:
+			_spawn(f[f.size() - 1], pos, {"kind": "foundation", "col": s})
+
+	var top := _card_size.y + gap
+	# The fan is only ever narrowed for a column that would otherwise run past
+	# the bottom of the felt, and only that column: everything else keeps the
+	# fixed spacing every other variant uses.
+	var room := board_h * (1.0 - BOARD_MARGIN * 2.0) - top - _card_size.y
+	for c in 7:
+		var pile: Array = gs["tableau"][c]
+		var x := step * c
+		if pile.is_empty():
+			_spawn_slot(Vector2(x, top), {"kind": "tableau", "col": c}, "K")
+			continue
+		var squeeze := _russian_fan(pile, room)
+		var y := top
+		for i in pile.size():
+			_spawn(pile[i], Vector2(x, y), {"kind": "tableau", "col": c, "index": i})
+			y += _card_size.y * squeeze * (_fan_up if pile[i]["face_up"] else FAN_FACE_DOWN)
+
+
+## 1.0, or the factor that fits a column of `pile` into `room` pixels of fan.
+func _russian_fan(pile: Array, room: float) -> float:
+	var need := 0.0
+	for i in pile.size() - 1:
+		need += _card_size.y * (_fan_up if pile[i]["face_up"] else FAN_FACE_DOWN)
+	if need <= room or need <= 0.0:
+		return 1.0
+	return maxf(room / need, 0.35)
+
+
 func _layout_tripeaks(gs: Dictionary) -> void:
 	var gap := _card_size.x * 0.10
 	var tw := _card_size.x + gap
@@ -1584,7 +1635,7 @@ func _click_slot(meta: Dictionary) -> void:
 func _auto_play(meta: Dictionary) -> bool:
 	var gs := RunState.gs
 	var type: String = gs.get("type", "")
-	if not ["klondike", "spider", "freecell"].has(type):
+	if not ["klondike", "spider", "freecell", "russian"].has(type):
 		return false
 
 	var from := {}
@@ -1629,9 +1680,9 @@ func _auto_targets(gs: Dictionary, from: Dictionary) -> Array:
 
 	var out := []
 	# 1. A foundation, if a single card fits (the classic one-click destination).
-	if cards.size() == 1 and type in ["klondike", "freecell"]:
-		var can := Rules.klondike_can_foundation(cards[0], gs["foundations"]) if type == "klondike" \
-			else Rules.freecell_can_foundation(cards[0], gs["foundations"])
+	if cards.size() == 1 and type in ["klondike", "freecell", "russian"]:
+		var can := Rules.freecell_can_foundation(cards[0], gs["foundations"]) if type == "freecell" \
+			else Rules.klondike_can_foundation(cards[0], gs["foundations"])
 		if can:
 			out.append({"kind": "foundation", "col": int(cards[0]["suit"])})
 
@@ -1649,6 +1700,7 @@ func _auto_targets(gs: Dictionary, from: Dictionary) -> Array:
 			"klondike": ok = Rules.klondike_can_tableau(cards, pile, Rules.queens_wild(gs))
 			"spider": ok = Rules.spider_can_drop(cards, pile, Rules.queens_wild(gs))
 			"freecell": ok = Rules.freecell_can_tableau(cards[0], pile, Rules.queens_wild(gs))
+			"russian": ok = Rules.russian_can_tableau(cards, pile, Rules.queens_wild(gs))
 		if not ok:
 			continue
 		if pile.is_empty():
@@ -1681,7 +1733,7 @@ func _is_draggable(meta: Dictionary) -> bool:
 		return false
 	var gs := RunState.gs
 	var type: String = gs.get("type", "")
-	if not ["klondike", "spider", "freecell"].has(type):
+	if not ["klondike", "spider", "freecell", "russian"].has(type):
 		return false
 
 	match String(meta.get("kind", "")):
@@ -1702,8 +1754,8 @@ func _is_draggable(meta: Dictionary) -> bool:
 		"freecell":
 			return gs["freecells"][meta["col"]] != null
 		"foundation":
-			# Only Klondike/FreeCell foundations are playable back onto the board.
-			if not (type in ["klondike", "freecell"]):
+			# Only the suit-foundation games play a card back onto the board.
+			if not (type in ["klondike", "freecell", "russian"]):
 				return false
 			var col := int(meta.get("col", -1))
 			return col >= 0 and col < gs["foundations"].size() \
@@ -1850,7 +1902,7 @@ func _begin_selection(meta: Dictionary) -> bool:
 		# A foundation card can be pulled back onto the tableau (or a free cell),
 		# exactly as the web build allows — only the single top card, and only in
 		# the games that actually have playable foundations.
-		if not (String(gs["type"]) in ["klondike", "freecell"]):
+		if not (String(gs["type"]) in ["klondike", "freecell", "russian"]):
 			return false
 		var col := int(meta.get("col", -1))
 		if col < 0 or col >= gs["foundations"].size() \
@@ -1985,6 +2037,7 @@ func _try_move(from: Dictionary, to: Dictionary) -> bool:
 				"klondike": ok = Rules.klondike_can_tableau(cards, target, Rules.queens_wild(gs))
 				"spider": ok = Rules.spider_can_drop(cards, target, Rules.queens_wild(gs))
 				"freecell": ok = Rules.freecell_can_tableau(cards[0], target, Rules.queens_wild(gs))
+				"russian": ok = Rules.russian_can_tableau(cards, target, Rules.queens_wild(gs))
 			if ok:
 				for c in cards:
 					target.append(c)
@@ -2004,7 +2057,7 @@ func _try_move(from: Dictionary, to: Dictionary) -> bool:
 	# flips its newly-exposed cards too but awards nothing for it, matching the
 	# web build's silent reveal.
 	match gs["type"]:
-		"klondike":
+		"klondike", "russian":
 			for revealed in Rules.klondike_auto_reveal(gs):
 				RunState.gs = gs
 				RunState.award_card_points(revealed, Rules.PTS_REVEAL)
@@ -2080,6 +2133,12 @@ func _score_move(gs: Dictionary, from: Dictionary, to: Dictionary, cards: Array)
 		"freecell":
 			if to.get("kind") == "foundation":
 				RunState.add_score(Rules.PTS_FREECELL_FOUNDATION, "card to foundation")
+				RunState.award_progress_gold()
+		"russian":
+			# Klondike's per-card ledger: no waste here, so a card's points come
+			# from turning it over (+5) and from its foundation (to the 20 cap).
+			if to.get("kind") == "foundation":
+				RunState.award_card_points(cards[0], Rules.PTS_FOUNDATION)
 				RunState.award_progress_gold()
 
 
@@ -2351,6 +2410,7 @@ func _try_unstash(meta: Dictionary) -> void:
 				"klondike": accepted = Rules.klondike_can_tableau([card], target, Rules.queens_wild(gs))
 				"spider": accepted = Rules.spider_can_drop([card], target, Rules.queens_wild(gs))
 				"freecell": accepted = Rules.freecell_can_tableau(card, target, Rules.queens_wild(gs))
+				"russian": accepted = Rules.russian_can_tableau([card], target, Rules.queens_wild(gs))
 			if accepted:
 				target.append(card)
 		"foundation":
@@ -2424,6 +2484,8 @@ func _check_win() -> void:
 func _show_win_overlay() -> void:
 	AudioManager.card_moved()
 	var last := RunState.floor_index >= GameData.TOTAL_FLOORS - 1
+	# Tolstoy's challenge is not a floor of the tower: nobody descends from it.
+	var secret := RunState.secret_floor
 	var root := _overlay_root(0.85)
 	var panel := _framed_panel()
 	root.add_child(panel)
@@ -2438,7 +2500,8 @@ func _show_win_overlay() -> void:
 	panel.add_child(margin)
 
 	var title := Label.new()
-	title.text = Locale.t("🚪 ESCAPED!") if last else Locale.t("✅ FLOOR CLEARED")
+	title.text = Locale.t("❄ CHALLENGE WON") if secret \
+		else (Locale.t("🚪 ESCAPED!") if last else Locale.t("✅ FLOOR CLEARED"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UITheme.font_at("display", 700))
 	title.add_theme_font_size_override("font_size", 34)
@@ -2446,8 +2509,11 @@ func _show_win_overlay() -> void:
 	box.add_child(title)
 
 	var message := Label.new()
-	message.text = (Locale.t("You burst into the streets! You are FREE!") if last
-		else Locale.t("Staircase found. Descending…"))
+	if secret:
+		message.text = Locale.t("Leo Tolstoy sets down his pen. He has been watching.")
+	else:
+		message.text = (Locale.t("You burst into the streets! You are FREE!") if last
+			else Locale.t("Staircase found. Descending…"))
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message.add_theme_color_override("font_color", UITheme.TEXT)
@@ -2459,7 +2525,8 @@ func _show_win_overlay() -> void:
 	box.add_child(_floor_earnings())
 
 	var descend := Button.new()
-	descend.text = Locale.t("[ ESCAPE ]") if last else Locale.t("[ DESCEND ]")
+	descend.text = Locale.t("[ RETURN ]") if secret \
+		else (Locale.t("[ ESCAPE ]") if last else Locale.t("[ DESCEND ]"))
 	descend.pressed.connect(func():
 		# next_floor changes the screen, which frees this scene and its overlay.
 		RunState.next_floor())
